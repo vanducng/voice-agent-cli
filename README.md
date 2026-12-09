@@ -2,7 +2,7 @@
 
 Provider-neutral CLI for managing voice agents, calls, prompts, and related resources. Retell and Twilio are the current providers.
 
-The package is `voice-agent-cli`. It requires Node.js 22 or newer and provides `vac` as the canonical binary plus `voice-agent` as an equivalent alias.
+The package is `voice-agent-cli`. It requires Node.js 22 or newer, runs on macOS, Linux, and Windows, and provides `vac` as the canonical binary plus `voice-agent` as an equivalent alias.
 
 ## Install
 
