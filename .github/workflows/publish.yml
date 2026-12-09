@@ -60,16 +60,16 @@ jobs:
             if ! REQUIRED_CHECKS="$(gh pr checks "${PR_NUMBER}" \
                 --repo "${GITHUB_REPOSITORY}" \
                 --json name \
-                --jq '[.[] | select(.name == "test (22)" or .name == "test (24)")] | unique_by(.name) | length' \
+                --jq '[.[] | select(.name | IN("test (ubuntu-latest, 22)", "test (ubuntu-latest, 24)", "test (windows-latest, 22)", "test (windows-latest, 24)"))] | unique_by(.name) | length' \
                 2>/dev/null)"; then
               REQUIRED_CHECKS=0
             fi
-            if [ "${REQUIRED_CHECKS}" -eq 2 ]; then
+            if [ "${REQUIRED_CHECKS}" -eq 4 ]; then
               gh pr checks "${PR_NUMBER}" --repo "${GITHUB_REPOSITORY}" --watch --fail-fast
               FAILED_CHECKS="$(gh pr checks "${PR_NUMBER}" \
                 --repo "${GITHUB_REPOSITORY}" \
                 --json name,state \
-                --jq '[.[] | select((.name == "test (22)" or .name == "test (24)") and .state != "SUCCESS")] | length')"
+                --jq '[.[] | select((.name | IN("test (ubuntu-latest, 22)", "test (ubuntu-latest, 24)", "test (windows-latest, 22)", "test (windows-latest, 24)")) and .state != "SUCCESS")] | length')"
               if [ "${FAILED_CHECKS}" -ne 0 ]; then
                 echo "Release PR required checks did not pass." >&2
                 exit 1
@@ -164,10 +164,45 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  validate-windows:
+    needs: validate
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Setup Node (v7.0.0)
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Download release artifact (v8.0.1)
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: npm-package
+
+      - name: Install release artifact on Windows
+        run: npm install --global --ignore-scripts ./voice-agent-cli-*.tgz
+
+      - name: Smoke installed binaries
+        run: |
+          set -euo pipefail
+          vac --help | grep retell > /dev/null
+          voice-agent --help | grep twilio > /dev/null
+          if vac not-a-command 2> err.json; then
+            echo "Invalid command succeeded." >&2
+            exit 1
+          fi
+          node -e 'const e = JSON.parse(require("fs").readFileSync("err.json", "utf8")); if (e.ok !== false || !e.error?.code) process.exit(1)'
+
   publish:
     needs:
       - release-please
       - validate
+      - validate-windows
     runs-on: ubuntu-latest
     environment: npm
     permissions:
