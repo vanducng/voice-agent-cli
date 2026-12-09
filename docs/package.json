@@ -10,7 +10,7 @@
   "dependencies": {
     "@astrojs/sitemap": "3.7.4",
     "@astrojs/starlight": "0.41.4",
-    "astro": "7.3.3"
+    "astro": "7.4.14"
   },
   "overrides": {
     "http-cache-semantics": "4.3.0",
