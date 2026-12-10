@@ -112,12 +112,22 @@ describe("package metadata", () => {
     expect(publishWorkflow).toContain("Verify registry version");
     expect(publishWorkflow).toContain("--prefer-online");
     expect(publishWorkflow).toContain("--registry https://registry.npmjs.org");
-    expect(publishWorkflow).toContain("seq 1 20");
-    expect(publishWorkflow).toContain("sleep 15");
+    expect(publishWorkflow).toContain("seq 1 60");
+    expect(publishWorkflow).toContain("sleep 30");
+    expect(publishWorkflow).toContain("${TARBALL_INTEGRITY}");
     expect(publishWorkflow).toContain(
-      "was not visible on npm after 5 minutes.",
+      "was not visible on npm after 30 minutes.",
     );
     expect(publishWorkflow).not.toContain("for _ in 1 2 3 4 5");
-    expect(publishWorkflow).not.toContain("sleep 3");
+    expect(publishWorkflow).not.toMatch(/sleep 3$/m);
+  });
+
+  it("skips npm publish when the same tarball is already published", () => {
+    expect(publishWorkflow).toContain(
+      'if [ "${PUBLISHED}" = "${INTEGRITY}" ]; then',
+    );
+    expect(publishWorkflow).toContain(
+      "is already published from a different tarball.",
+    );
   });
 });
