@@ -208,6 +208,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      VERSION: ${{ needs.release-please.outputs.version }}
     steps:
       - name: Setup Node (v7.0.0)
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
@@ -225,21 +227,33 @@ jobs:
           name: npm-package
 
       - name: Publish with OIDC
-        run: npm publish --access public --ignore-scripts ./voice-agent-cli-*.tgz
-
-      - name: Verify registry version
-        env:
-          VERSION: ${{ needs.release-please.outputs.version }}
         run: |
           set -euo pipefail
-          for attempt in $(seq 1 20); do
-            viewed="$(npm view "voice-agent-cli@${VERSION}" version --prefer-online --registry https://registry.npmjs.org 2>&1 || true)"
-            if [ "${viewed}" = "${VERSION}" ]; then
+          TARBALL="$(ls voice-agent-cli-*.tgz)"
+          INTEGRITY="$(node -e 'const { createHash } = require("node:crypto"); console.log("sha512-" + createHash("sha512").update(require("node:fs").readFileSync(process.argv[1])).digest("base64"))' "${TARBALL}")"
+          echo "TARBALL_INTEGRITY=${INTEGRITY}" >> "${GITHUB_ENV}"
+          PUBLISHED="$(npm view "voice-agent-cli@${VERSION}" dist.integrity --prefer-online --registry https://registry.npmjs.org 2>/dev/null || true)"
+          if [ "${PUBLISHED}" = "${INTEGRITY}" ]; then
+            echo "voice-agent-cli@${VERSION} is already published from this tarball."
+          elif [ -n "${PUBLISHED}" ]; then
+            echo "voice-agent-cli@${VERSION} is already published from a different tarball." >&2
+            exit 1
+          else
+            npm publish --access public --ignore-scripts "./${TARBALL}"
+          fi
+
+      # npm can take 20 minutes or more to serve a freshly published version.
+      - name: Verify registry version
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            viewed="$(npm view "voice-agent-cli@${VERSION}" dist.integrity --prefer-online --registry https://registry.npmjs.org 2>&1 || true)"
+            if [ "${viewed}" = "${TARBALL_INTEGRITY}" ]; then
               echo "Verified voice-agent-cli@${VERSION} on npm."
               exit 0
             fi
-            echo "Attempt ${attempt}/20: registry does not yet report ${VERSION} (${viewed})"
-            sleep 15
+            echo "Attempt ${attempt}/60: registry does not yet serve this tarball for ${VERSION} (${viewed})"
+            sleep 30
           done
-          echo "voice-agent-cli@${VERSION} was not visible on npm after 5 minutes." >&2
+          echo "voice-agent-cli@${VERSION} was not visible on npm after 30 minutes." >&2
           exit 1
