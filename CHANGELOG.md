@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.2](https://github.com/vanducng/voice-agent-cli/compare/v0.11.1...v0.11.2) (2026-12-10)
+
+
+### Miscellaneous Chores
+
+* release 0.11.2 ([#41](https://github.com/vanducng/voice-agent-cli/issues/41)) ([bfd15ec](https://github.com/vanducng/voice-agent-cli/commit/bfd15ecaab8d3bc1983d1b80e231b6f88af55f7a))
+
 ## [0.11.1](https://github.com/vanducng/voice-agent-cli/compare/v0.11.0...v0.11.1) (2026-11-10)
 
 
