@@ -95,7 +95,7 @@ describe("prompt storage", () => {
     await updatePromptsCommand("agent_123", {});
 
     expect(outputError).toHaveBeenCalledWith(
-      "Prompts directory not found: .voice-agent/retell/prompts/agent_123. Run 'vac retell prompts pull agent_123' first.",
+      `Prompts directory not found: ${join(".voice-agent", "retell", "prompts", "agent_123")}. Run 'vac retell prompts pull agent_123' first.`,
       "DIRECTORY_NOT_FOUND",
     );
   });

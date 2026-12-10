@@ -26,13 +26,25 @@ const childEnv = Object.fromEntries(
   ),
 );
 
+const windows = process.platform === "win32";
+
+function quote(value) {
+  return /[\s"]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}
+
+// Node refuses to spawn .cmd shims without a shell on Windows.
 function execute(command, args, cwd = root) {
-  return spawnSync(command, args, {
-    cwd,
-    env: childEnv,
-    encoding: "utf8",
-    maxBuffer: 10 * 1024 * 1024,
-  });
+  return spawnSync(
+    windows ? quote(command) : command,
+    windows ? args.map(quote) : args,
+    {
+      cwd,
+      env: childEnv,
+      encoding: "utf8",
+      maxBuffer: 10 * 1024 * 1024,
+      shell: windows,
+    },
+  );
 }
 
 function run(command, args, cwd = root) {
@@ -48,9 +60,7 @@ function run(command, args, cwd = root) {
 }
 
 function executable(prefix, name) {
-  return process.platform === "win32"
-    ? join(prefix, `${name}.cmd`)
-    : join(prefix, "bin", name);
+  return windows ? join(prefix, `${name}.cmd`) : join(prefix, "bin", name);
 }
 
 try {

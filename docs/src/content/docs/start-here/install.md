@@ -3,7 +3,7 @@ title: Install and run
 description: Install Voice Agent CLI from npm or run the current source checkout
 ---
 
-Voice Agent CLI requires Node.js 22 or newer. The package name is `voice-agent-cli`, `vac` is the canonical binary, and `voice-agent` is an equivalent alias. These values come from the root `package.json`.
+Voice Agent CLI requires Node.js 22 or newer and runs on macOS, Linux, and Windows. The package name is `voice-agent-cli`, `vac` is the canonical binary, and `voice-agent` is an equivalent alias. These values come from the root `package.json`.
 
 ## Install from npm
 
