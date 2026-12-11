@@ -20,6 +20,7 @@ import { registerPlaygroundCommands } from "./commands/playground/register";
 import { registerChatAgentsCommands } from "./commands/chat-agents/register";
 import { registerFlowComponentsCommands } from "./commands/flow-components/register";
 import { registerConcurrencyCommands } from "./commands/concurrency/register";
+import { registerCampaignsCommands } from "./commands/campaigns/register";
 
 export function registerRetellCommands(root: Command): Command {
   const program = root
@@ -42,6 +43,7 @@ export function registerRetellCommands(root: Command): Command {
   registerCallsCommands(program);
   registerExportsCommands(program);
   registerBatchCallsCommands(program);
+  registerCampaignsCommands(program);
   registerLlmsCommands(program);
   registerVoicesCommands(program);
   registerChatsCommands(program);

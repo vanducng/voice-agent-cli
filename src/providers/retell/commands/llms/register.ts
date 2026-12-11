@@ -39,11 +39,11 @@ export function registerLlmsCommands(program: Command): void {
     .option("--general-prompt <text>", "General system prompt")
     .option(
       "--model <model>",
-      "Cascading model_config primary model (e.g. gpt-4.1)",
+      "Cascading model_config primary model (e.g. gpt-5.4)",
     )
     .option(
       "--s2s-model <model>",
-      "S2S model_config primary model (e.g. gpt-realtime)",
+      "S2S model_config primary model (e.g. gpt-realtime-2.1)",
     )
     .option("--start-speaker <who>", "'user' or 'agent'")
     .option("--begin-message <msg>", "First agent utterance")
