@@ -1,9 +1,15 @@
 import type { Command } from "commander";
 import { listVoicesCommand } from "./list";
 import { getVoiceCommand } from "./get";
-import { addVoiceResourceCommand } from "./add-resource";
-import { cloneVoiceCommand } from "./clone";
-import { searchVoicesCommand } from "./search";
+import {
+  addVoiceResourceCommand,
+  VALID_PROVIDERS as ADD_RESOURCE_PROVIDERS,
+} from "./add-resource";
+import { cloneVoiceCommand, VALID_PROVIDERS as CLONE_PROVIDERS } from "./clone";
+import {
+  searchVoicesCommand,
+  VALID_PROVIDERS as SEARCH_PROVIDERS,
+} from "./search";
 
 export function registerVoicesCommands(program: Command): void {
   const voices = program
@@ -34,10 +40,7 @@ export function registerVoicesCommands(program: Command): void {
       "Voice id assigned by the provider",
     )
     .requiredOption("--voice-name <name>", "Custom name for the voice")
-    .option(
-      "--voice-provider <p>",
-      "elevenlabs, cartesia, minimax, or fish_audio",
-    )
+    .option("--voice-provider <p>", ADD_RESOURCE_PROVIDERS.join(" | "))
     .option(
       "--public-user-id <id>",
       "ElevenLabs only: public user id of the owner",
@@ -51,10 +54,7 @@ export function registerVoicesCommands(program: Command): void {
     .command("clone")
     .description("Clone a voice from one or more audio files")
     .requiredOption("--voice-name <name>", "Name for the cloned voice")
-    .requiredOption(
-      "--voice-provider <p>",
-      "elevenlabs, cartesia, minimax, fish_audio, or platform",
-    )
+    .requiredOption("--voice-provider <p>", CLONE_PROVIDERS.join(" | "))
     .option(
       "--file <path>",
       "Audio file to use for cloning (repeat for multiple files)",
@@ -81,10 +81,7 @@ Examples:
       "--search-query <query>",
       "Search query (name, description, or id)",
     )
-    .option(
-      "--voice-provider <p>",
-      "elevenlabs, cartesia, minimax, or fish_audio",
-    )
+    .option("--voice-provider <p>", SEARCH_PROVIDERS.join(" | "))
     .option("--fields <fields>", "Comma-separated list of fields to return")
     .action(async (options) => {
       await searchVoicesCommand(options);

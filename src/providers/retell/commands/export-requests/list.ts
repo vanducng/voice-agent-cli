@@ -21,7 +21,10 @@ export interface ListExportRequestsOptions {
   fields?: string;
 }
 
-const SORT_ORDERS = ["ascending", "descending"] as const;
+export const SORT_ORDERS = Object.keys({
+  ascending: true,
+  descending: true,
+} satisfies Record<NonNullable<ExportRequestListParams["sort_order"]>, true>);
 
 export async function listExportRequestsCommand(
   options: ListExportRequestsOptions = {},

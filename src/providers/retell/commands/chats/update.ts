@@ -13,7 +13,13 @@ import {
 import { loadJsonArg, loadStringRecordArg } from "../../../../core/json-arg";
 import type { ChatUpdateParams } from "retell-sdk/resources/chat";
 
-const DATA_STORAGE_SETTINGS = ["everything", "basic_attributes_only"] as const;
+export const DATA_STORAGE_SETTINGS = Object.keys({
+  everything: true,
+  basic_attributes_only: true,
+} satisfies Record<
+  NonNullable<ChatUpdateParams["data_storage_setting"]>,
+  true
+>);
 
 export interface UpdateChatOptions {
   metadata?: string;

@@ -1,5 +1,8 @@
 import type { Command } from "commander";
-import { listExportRequestsCommand } from "../export-requests/list";
+import {
+  listExportRequestsCommand,
+  SORT_ORDERS,
+} from "../export-requests/list";
 
 export function registerExportsCommands(program: Command): void {
   const exportsCommand = program
@@ -11,7 +14,7 @@ export function registerExportsCommands(program: Command): void {
     .description("List export requests")
     .option("--limit <number>", "Maximum number of export requests to return")
     .option("--pagination-key <key>", "Pagination key for the next page")
-    .option("--sort-order <order>", "ascending or descending")
+    .option("--sort-order <order>", SORT_ORDERS.join(" | "))
     .option("--fields <fields>", "Comma-separated list of fields to return")
     .addHelpText(
       "after",
