@@ -12,7 +12,6 @@ import {
   getExistingTag,
   tagMap,
   throwValidation,
-  updateAgentRootPath,
 } from "./agent-root";
 import {
   maskDynamicVariables,
@@ -122,9 +121,9 @@ export async function assignAgentTagCommand(
         update,
       );
       try {
-        await client.patch(updateAgentRootPath(agentId), {
-          body: { tags: tagMap(snapshot.root.tags, name, version, variables) },
-          headers: { "If-Match": snapshot.etag },
+        await client.agent.updateRoot(agentId, {
+          tags: tagMap(snapshot.root.tags, name, version, variables),
+          "If-Match": snapshot.etag,
         });
         previousVersion = latest.version ?? null;
         appliedCurrent = latest.dynamic_variables;

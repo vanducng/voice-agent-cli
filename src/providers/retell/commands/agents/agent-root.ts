@@ -21,10 +21,6 @@ export function throwValidation(message: string): never {
   throw error;
 }
 
-export function updateAgentRootPath(agentId: string): string {
-  return `/update-agent-root/${encodeURIComponent(agentId)}`;
-}
-
 export function presentTag(value: AgentTag) {
   return {
     ...value,
@@ -37,9 +33,9 @@ export async function getAgentRoot(
   agentId: string,
 ): Promise<AgentRootSnapshot> {
   const { data, response } = await getRetellClient()
-    .get(`/get-agent-root/${encodeURIComponent(agentId)}`)
+    .agent.getRoot(agentId)
     .withResponse();
-  const root = data as AgentRoot;
+  const root = data as unknown as AgentRoot;
   if (
     !root ||
     typeof root.agent_id !== "string" ||
