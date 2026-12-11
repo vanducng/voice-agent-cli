@@ -15,11 +15,13 @@ vi.mock("../../services/output-formatter", async () => {
 
 describe("updateLiveCallCommand", () => {
   const response = { success: true };
-  const patch = vi.fn().mockResolvedValue(response);
+  const updateLive = vi.fn().mockResolvedValue(response);
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(retellClient.getRetellClient).mockReturnValue({ patch } as never);
+    vi.mocked(retellClient.getRetellClient).mockReturnValue({
+      call: { updateLive },
+    } as never);
   });
 
   it("updates live dynamic variables", async () => {
@@ -27,11 +29,9 @@ describe("updateLiveCallCommand", () => {
       dynamicVariables: '{"name":"Jane"}',
     });
 
-    expect(patch).toHaveBeenCalledWith("/v2/update-live-call/call%2F1", {
-      body: {
-        fields_to_override: {
-          override_dynamic_variables: { name: "Jane" },
-        },
+    expect(updateLive).toHaveBeenCalledWith("call/1", {
+      fields_to_override: {
+        override_dynamic_variables: { name: "Jane" },
       },
     });
     expect(outputFormatter.outputJson).toHaveBeenCalledWith(response);
@@ -42,11 +42,9 @@ describe("updateLiveCallCommand", () => {
       dynamicVariables: "null",
     });
 
-    expect(patch).toHaveBeenCalledWith("/v2/update-live-call/call_1", {
-      body: {
-        fields_to_override: {
-          override_dynamic_variables: null,
-        },
+    expect(updateLive).toHaveBeenCalledWith("call_1", {
+      fields_to_override: {
+        override_dynamic_variables: null,
       },
     });
   });
@@ -60,17 +58,15 @@ describe("updateLiveCallCommand", () => {
       triggerResponse: true,
     });
 
-    expect(patch).toHaveBeenCalledWith("/v2/update-live-call/call_1", {
-      body: {
-        fields_to_override: {
-          override_dynamic_variables: { name: "Jane" },
-          metadata: { ticket_id: "ticket_1" },
-          data_storage_setting: "everything_except_pii",
-        },
-        call_control: {
-          additional_context: "The customer opened a billing ticket.",
-          trigger_response: true,
-        },
+    expect(updateLive).toHaveBeenCalledWith("call_1", {
+      fields_to_override: {
+        override_dynamic_variables: { name: "Jane" },
+        metadata: { ticket_id: "ticket_1" },
+        data_storage_setting: "everything_except_pii",
+      },
+      call_control: {
+        additional_context: "The customer opened a billing ticket.",
+        trigger_response: true,
       },
     });
   });
@@ -80,11 +76,9 @@ describe("updateLiveCallCommand", () => {
       triggerResponse: true,
     });
 
-    expect(patch).toHaveBeenCalledWith("/v2/update-live-call/call_1", {
-      body: {
-        call_control: {
-          trigger_response: true,
-        },
+    expect(updateLive).toHaveBeenCalledWith("call_1", {
+      call_control: {
+        trigger_response: true,
       },
     });
   });
@@ -95,7 +89,7 @@ describe("updateLiveCallCommand", () => {
     expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
       expect.objectContaining({ name: "ValidationError" }),
     );
-    expect(patch).not.toHaveBeenCalled();
+    expect(updateLive).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -114,12 +108,12 @@ describe("updateLiveCallCommand", () => {
         message: expect.stringContaining(message),
       }),
     );
-    expect(patch).not.toHaveBeenCalled();
+    expect(updateLive).not.toHaveBeenCalled();
   });
 
   it("delegates SDK errors", async () => {
     const error = new Error("request failed");
-    patch.mockRejectedValueOnce(error);
+    updateLive.mockRejectedValueOnce(error);
 
     await updateLiveCallCommand("call_1", {
       dynamicVariables: '{"name":"Jane"}',

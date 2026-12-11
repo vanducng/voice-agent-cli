@@ -19,17 +19,19 @@ describe("rerunChatAnalysisCommand", () => {
     chat_status: "ended",
     chat_analysis: { chat_summary: "Updated summary" },
   };
-  const put = vi.fn().mockResolvedValue(response);
+  const rerunAnalysis = vi.fn().mockResolvedValue(response);
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(retellClient.getRetellClient).mockReturnValue({ put } as never);
+    vi.mocked(retellClient.getRetellClient).mockReturnValue({
+      chat: { rerunAnalysis },
+    } as never);
   });
 
   it("reruns chat analysis without automatic retries", async () => {
     await rerunChatAnalysisCommand("chat/1");
 
-    expect(put).toHaveBeenCalledWith("/rerun-chat-analysis/chat%2F1", {
+    expect(rerunAnalysis).toHaveBeenCalledWith("chat/1", {
       maxRetries: 0,
     });
     expect(outputFormatter.outputJson).toHaveBeenCalledWith(response);
@@ -37,7 +39,7 @@ describe("rerunChatAnalysisCommand", () => {
 
   it("delegates SDK errors", async () => {
     const error = new Error("request failed");
-    put.mockRejectedValueOnce(error);
+    rerunAnalysis.mockRejectedValueOnce(error);
 
     await rerunChatAnalysisCommand("chat_1");
 

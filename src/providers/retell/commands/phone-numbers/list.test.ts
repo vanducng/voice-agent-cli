@@ -50,7 +50,7 @@ describe("listPhoneNumbersCommand", () => {
 
     mockClient = {
       phoneNumber: {
-        list: vi.fn().mockResolvedValue({
+        search: vi.fn().mockResolvedValue({
           items: mockPhoneNumbers,
           has_more: true,
           pagination_key: "next_page",
@@ -65,7 +65,7 @@ describe("listPhoneNumbersCommand", () => {
     it("should list phone numbers with formatted output", async () => {
       await listPhoneNumbersCommand();
 
-      expect(mockClient.phoneNumber.list).toHaveBeenCalledWith({});
+      expect(mockClient.phoneNumber.search).toHaveBeenCalledWith({});
       expect(outputFormatter.outputJson).toHaveBeenCalledWith({
         items: [
           {
@@ -91,7 +91,7 @@ describe("listPhoneNumbersCommand", () => {
     });
 
     it("should handle empty phone numbers list", async () => {
-      mockClient.phoneNumber.list.mockResolvedValue({ items: [] });
+      mockClient.phoneNumber.search.mockResolvedValue({ items: [] });
 
       await listPhoneNumbersCommand();
 
@@ -116,18 +116,40 @@ describe("listPhoneNumbersCommand", () => {
         sortOrder: "descending",
       });
 
-      expect(mockClient.phoneNumber.list).toHaveBeenCalledWith({
+      expect(mockClient.phoneNumber.search).toHaveBeenCalledWith({
         limit: 25,
         pagination_key: "cursor",
         sort_order: "descending",
       });
+    });
+
+    it("sends --filter as filter_criteria", async () => {
+      await listPhoneNumbersCommand({
+        filter: '{"query":"415","inbound_agents":[{"agent_id":"agent_1"}]}',
+      });
+
+      expect(mockClient.phoneNumber.search).toHaveBeenCalledWith({
+        filter_criteria: {
+          query: "415",
+          inbound_agents: [{ agent_id: "agent_1" }],
+        },
+      });
+    });
+
+    it("rejects a --filter that is not an object", async () => {
+      await listPhoneNumbersCommand({ filter: '"415"' });
+
+      expect(mockClient.phoneNumber.search).not.toHaveBeenCalled();
+      expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "ValidationError" }),
+      );
     });
   });
 
   describe("error handling", () => {
     it("should handle API errors via handleSdkError", async () => {
       const apiError = new Error("API Error");
-      mockClient.phoneNumber.list.mockRejectedValue(apiError);
+      mockClient.phoneNumber.search.mockRejectedValue(apiError);
 
       await listPhoneNumbersCommand();
 
@@ -137,7 +159,7 @@ describe("listPhoneNumbersCommand", () => {
     it("rejects invalid sort order before calling the SDK", async () => {
       await listPhoneNumbersCommand({ sortOrder: "newest" });
 
-      expect(mockClient.phoneNumber.list).not.toHaveBeenCalled();
+      expect(mockClient.phoneNumber.search).not.toHaveBeenCalled();
       expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
         expect.objectContaining({ name: "ValidationError" }),
       );
@@ -147,7 +169,7 @@ describe("listPhoneNumbersCommand", () => {
       await listPhoneNumbersCommand({ limit: "0" });
       await listPhoneNumbersCommand({ limit: "1.5" });
 
-      expect(mockClient.phoneNumber.list).not.toHaveBeenCalled();
+      expect(mockClient.phoneNumber.search).not.toHaveBeenCalled();
       expect(outputFormatter.handleSdkError).toHaveBeenCalledTimes(2);
     });
   });

@@ -129,6 +129,40 @@ try {
     temp,
   );
 
+  const campaignsHelp = run(
+    executable(prefix, "vac"),
+    ["retell", "campaigns", "--help"],
+    temp,
+  );
+  const campaignContactsHelp = run(
+    executable(prefix, "vac"),
+    ["retell", "campaigns", "contacts", "--help"],
+    temp,
+  );
+  const agentsHelp = run(
+    executable(prefix, "vac"),
+    ["retell", "agents", "--help"],
+    temp,
+  );
+  for (const command of [
+    "validate",
+    "launch",
+    "upload-and-launch",
+    "purchase-numbers",
+    "contacts",
+  ]) {
+    if (!campaignsHelp.includes(command)) {
+      throw new Error(`installed campaigns help is missing ${command}`);
+    }
+  }
+  if (
+    !campaignContactsHelp.includes("stop") ||
+    !chatsHelp.includes("record-message") ||
+    !agentsHelp.includes("handbook-presets")
+  ) {
+    throw new Error("installed help is missing a Retell 6.2.28 command");
+  }
+
   const twilioHelp = run(executable(prefix, "vac"), ["twilio", "--help"], temp);
   const twilioNumbersHelp = run(
     executable(prefix, "vac"),
@@ -237,7 +271,7 @@ try {
   }
 
   console.log(
-    "Package smoke: PASS (packed, installed, agent guidance, both binaries, help, structured errors)",
+    "Package smoke: PASS (packed, installed, agent guidance, both binaries, help, campaigns, structured errors)",
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });

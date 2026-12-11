@@ -3,7 +3,7 @@ title: Retell
 description: Current provider coverage and SDK boundary
 ---
 
-Retell is the first provider. The integration is built on the official `retell-sdk`, pinned exactly to `6.2.19` in the root `package.json` and `package-lock.json` as of 2026-11-10. Twilio is documented separately.
+Retell is the first provider. The integration is built on the official `retell-sdk`, pinned exactly to `6.2.28` in the root `package.json` and `package-lock.json` as of 2026-12-10. Twilio is documented separately.
 
 The `vac retell` namespace covers:
 
@@ -12,6 +12,7 @@ The `vac retell` namespace covers:
 | Authentication     | `login`                                                         |
 | Agents and prompts | `agents`, `agent`, `agent-publish`, `prompts`, `tools`, `tests` |
 | Calls              | `calls`, `transcripts`, `batch-calls`, `exports`, `concurrency` |
+| Outbound campaigns | `campaigns`, `campaigns contacts`                               |
 | Response engines   | `llms`, `flows`, `flow-components`                              |
 | Chat               | `chat-agents`, `chats`, `playground`                            |
 | Other resources    | `phone-numbers`, `voices`, `kb`                                 |
@@ -23,7 +24,7 @@ vac retell --help
 vac retell phone-numbers --help
 ```
 
-Most commands use the SDK client in `src/providers/retell/services/retell-client.ts`. Live-call updates and agent environment tags use the same authenticated client with explicit Retell HTTP paths because those operations are not exposed through the pinned SDK's resource helpers.
+Every command calls an SDK resource method through the client in `src/providers/retell/services/retell-client.ts`. `src/providers/retell/sdk-coverage.test.ts` maps each method of the pinned SDK to its `vac` command, or gives the reason it is not exposed.
 
 Inspect and assign environment tags through the agent namespace:
 
@@ -47,5 +48,19 @@ vac retell phone-numbers update +14157774444 \
 ```
 
 The paired outbound flags are `--outbound-agent` and `--outbound-agent-version`. Read the number before and after the update because replacing a single-agent binding is an immediate routing change.
+
+## Outbound campaigns
+
+Campaigns call or text a contact list through a sequence of steps, with retries, compliance checks, and caller-ID pools. They replace batch calls for multi-step outreach. A campaign is created from the create-campaign JSON body and stays a draft until it is launched:
+
+```bash
+vac retell campaigns create --file campaign.json
+vac retell campaigns validate camp_123
+vac retell campaigns launch camp_123 --at 2027-01-05T15:00:00Z
+vac retell campaigns contacts list camp_123 --limit 25 --fields campaign_contact_id,stage
+vac retell campaigns pause camp_123
+```
+
+`validate` returns every problem that would stop a launch and changes nothing; run it before `launch`. `upload-and-launch --file campaign.json --csv contacts.csv` creates a one-time campaign from a CSV and launches it in one request. Launching places real calls and messages. `stop` is final: duplicate a stopped campaign to run it again.
 
 Read [API compatibility](./compatibility/) before updating the SDK or sending raw Retell payloads.

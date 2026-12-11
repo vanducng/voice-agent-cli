@@ -14,11 +14,14 @@ import {
 import { loadJsonArg } from "../../../../core/json-arg";
 import type { CallUpdateParams } from "retell-sdk/resources/call";
 
-const DATA_STORAGE_SETTINGS = [
-  "everything",
-  "everything_except_pii",
-  "basic_attributes_only",
-] as const;
+export const DATA_STORAGE_SETTINGS = Object.keys({
+  everything: true,
+  everything_except_pii: true,
+  basic_attributes_only: true,
+} satisfies Record<
+  NonNullable<CallUpdateParams["data_storage_setting"]>,
+  true
+>);
 
 export interface UpdateCallOptions {
   metadata?: string;

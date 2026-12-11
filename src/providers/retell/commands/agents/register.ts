@@ -8,6 +8,7 @@ import { createAgentVersionCommand } from "./create-version";
 import { deleteAgentVersionCommand } from "./delete-version";
 import { publishAgentCommand } from "../agent/publish";
 import { agentMcpToolsCommand } from "./mcp-tools";
+import { handbookPresetsCommand } from "./handbook-presets";
 import { registerAgentTagCommands } from "./register-tags";
 import { parseFlagOrExit } from "../register-flags";
 import { outputError } from "../../services/output-formatter";
@@ -177,6 +178,15 @@ Examples:
     .option("--fields <fields>", "Comma-separated list of fields to return")
     .action(async (agentId, options) => {
       await agentMcpToolsCommand(agentId, options);
+    });
+
+  agents
+    .command("handbook-presets")
+    .description(
+      "List Retell's Agent Handbook preset prompts, for the agent's handbook_config",
+    )
+    .action(async () => {
+      await handbookPresetsCommand();
     });
 
   registerAgentTagCommands(agents);

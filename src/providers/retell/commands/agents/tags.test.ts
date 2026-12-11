@@ -40,9 +40,9 @@ describe("agent tag commands", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     client = {
-      get: vi.fn().mockReturnValue(response(root)),
-      patch: vi.fn().mockResolvedValue({}),
       agent: {
+        getRoot: vi.fn().mockReturnValue(response(root)),
+        updateRoot: vi.fn().mockResolvedValue({}),
         listVersions: vi.fn().mockResolvedValue({
           items: [
             { version: 0, is_published: true },
@@ -73,7 +73,7 @@ describe("agent tag commands", () => {
       dryRun: true,
     });
 
-    expect(client.patch).not.toHaveBeenCalled();
+    expect(client.agent.updateRoot).not.toHaveBeenCalled();
     expect(outputFormatter.outputSuccess).toHaveBeenCalledWith(
       expect.objectContaining({
         dry_run: true,
@@ -96,24 +96,24 @@ describe("agent tag commands", () => {
   });
 
   it("preserves every tag and dynamic variable while assigning", async () => {
-    client.get.mockReturnValueOnce(response(root)).mockReturnValueOnce(
-      response({
-        ...root,
-        tags: { ...root.tags, prod: { ...root.tags.prod, version: 3 } },
-      }),
-    );
+    client.agent.getRoot
+      .mockReturnValueOnce(response(root))
+      .mockReturnValueOnce(
+        response({
+          ...root,
+          tags: { ...root.tags, prod: { ...root.tags.prod, version: 3 } },
+        }),
+      );
 
     await assignAgentTagCommand("agent_1", "prod", { agentVersion: "3" });
 
-    expect(client.get).toHaveBeenCalledTimes(2);
-    expect(client.patch).toHaveBeenCalledWith("/update-agent-root/agent_1", {
-      body: {
-        tags: {
-          prod: { version: 3, dynamic_variables: { region: "us" } },
-          staging: { version: 3, dynamic_variables: { region: "ca" } },
-        },
+    expect(client.agent.getRoot).toHaveBeenCalledTimes(2);
+    expect(client.agent.updateRoot).toHaveBeenCalledWith("agent_1", {
+      tags: {
+        prod: { version: 3, dynamic_variables: { region: "us" } },
+        staging: { version: 3, dynamic_variables: { region: "ca" } },
       },
-      headers: { "If-Match": '"1"' },
+      "If-Match": '"1"',
     });
     expect(outputFormatter.outputSuccess).toHaveBeenCalledWith(
       expect.objectContaining({ dry_run: false, tag: "prod", version: 3 }),
@@ -135,29 +135,23 @@ describe("agent tag commands", () => {
         prod: { ...concurrent.tags.prod, version: 3 },
       },
     };
-    client.get
+    client.agent.getRoot
       .mockReturnValueOnce(response(root, '"1"'))
       .mockReturnValueOnce(response(concurrent, '"2"'))
       .mockReturnValueOnce(response(verified, '"3"'));
-    client.patch
+    client.agent.updateRoot
       .mockRejectedValueOnce({ status: 412 })
       .mockResolvedValueOnce({});
 
     await assignAgentTagCommand("agent_1", "prod", { agentVersion: "3" });
 
-    expect(client.patch).toHaveBeenNthCalledWith(
-      2,
-      "/update-agent-root/agent_1",
-      {
-        body: {
-          tags: {
-            prod: { version: 3, dynamic_variables: { region: "us" } },
-            staging: { version: 2, dynamic_variables: { region: "mx" } },
-          },
-        },
-        headers: { "If-Match": '"2"' },
+    expect(client.agent.updateRoot).toHaveBeenNthCalledWith(2, "agent_1", {
+      tags: {
+        prod: { version: 3, dynamic_variables: { region: "us" } },
+        staging: { version: 2, dynamic_variables: { region: "mx" } },
       },
-    );
+      "If-Match": '"2"',
+    });
   });
 
   it("fails when the final read does not confirm the assignment", async () => {
@@ -167,7 +161,7 @@ describe("agent tag commands", () => {
 
     await assignAgentTagCommand("agent_1", "prod", { agentVersion: "3" });
 
-    expect(client.get).toHaveBeenCalledTimes(2);
+    expect(client.agent.getRoot).toHaveBeenCalledTimes(2);
     expect(outputFormatter.outputError).toHaveBeenCalledWith(
       "Retell did not assign tag 'prod' to version 3",
       "VERIFICATION_ERROR",
@@ -181,7 +175,7 @@ describe("agent tag commands", () => {
       agentVersion: "3",
     });
 
-    expect(client.patch).not.toHaveBeenCalled();
+    expect(client.agent.updateRoot).not.toHaveBeenCalled();
     expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
       expect.objectContaining({ name: "ValidationError" }),
     );
@@ -190,8 +184,8 @@ describe("agent tag commands", () => {
   it("rejects unknown versions before reading or patching tags", async () => {
     await assignAgentTagCommand("agent_1", "prod", { agentVersion: "99" });
 
-    expect(client.get).not.toHaveBeenCalled();
-    expect(client.patch).not.toHaveBeenCalled();
+    expect(client.agent.getRoot).not.toHaveBeenCalled();
+    expect(client.agent.updateRoot).not.toHaveBeenCalled();
     expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
       expect.objectContaining({ name: "ValidationError" }),
     );
@@ -224,7 +218,7 @@ describe("agent tag commands", () => {
   });
 
   it("masks secret-looking dynamic variables when reading a tag", async () => {
-    client.get.mockReturnValue(
+    client.agent.getRoot.mockReturnValue(
       response({
         ...root,
         tags: {
@@ -254,7 +248,7 @@ describe("agent tag commands", () => {
   });
 
   it("dry-run shows masked current and merged variables without patching", async () => {
-    client.get.mockReturnValue(
+    client.agent.getRoot.mockReturnValue(
       response({
         ...root,
         tags: {
@@ -279,7 +273,7 @@ describe("agent tag commands", () => {
     });
 
     expect(client.agent.listVersions).not.toHaveBeenCalled();
-    expect(client.patch).not.toHaveBeenCalled();
+    expect(client.agent.updateRoot).not.toHaveBeenCalled();
     expect(outputFormatter.outputSuccess).toHaveBeenCalledWith(
       expect.objectContaining({
         dry_run: true,
@@ -307,21 +301,23 @@ describe("agent tag commands", () => {
       variablesFile,
       JSON.stringify({ service__base_url: "https://staging.example.com" }),
     );
-    client.get.mockReturnValueOnce(response(root)).mockReturnValueOnce(
-      response({
-        ...root,
-        tags: {
-          ...root.tags,
-          staging: {
-            version: 3,
-            dynamic_variables: {
-              region: "ca",
-              service__base_url: "https://staging.example.com",
+    client.agent.getRoot
+      .mockReturnValueOnce(response(root))
+      .mockReturnValueOnce(
+        response({
+          ...root,
+          tags: {
+            ...root.tags,
+            staging: {
+              version: 3,
+              dynamic_variables: {
+                region: "ca",
+                service__base_url: "https://staging.example.com",
+              },
             },
           },
-        },
-      }),
-    );
+        }),
+      );
 
     try {
       await assignAgentTagCommand("agent_1", "staging", {
@@ -331,20 +327,18 @@ describe("agent tag commands", () => {
       if (existsSync(variablesFile)) unlinkSync(variablesFile);
     }
 
-    expect(client.patch).toHaveBeenCalledWith("/update-agent-root/agent_1", {
-      body: {
-        tags: {
-          prod: { version: 2, dynamic_variables: { region: "us" } },
-          staging: {
-            version: 3,
-            dynamic_variables: {
-              region: "ca",
-              service__base_url: "https://staging.example.com",
-            },
+    expect(client.agent.updateRoot).toHaveBeenCalledWith("agent_1", {
+      tags: {
+        prod: { version: 2, dynamic_variables: { region: "us" } },
+        staging: {
+          version: 3,
+          dynamic_variables: {
+            region: "ca",
+            service__base_url: "https://staging.example.com",
           },
         },
       },
-      headers: { "If-Match": '"1"' },
+      "If-Match": '"1"',
     });
     expect(outputFormatter.outputSuccess).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -356,39 +350,39 @@ describe("agent tag commands", () => {
   });
 
   it("replaces only the selected tag's variables", async () => {
-    client.get.mockReturnValueOnce(response(root)).mockReturnValueOnce(
-      response({
-        ...root,
-        tags: {
-          ...root.tags,
-          prod: {
-            version: 2,
-            dynamic_variables: {
-              service__base_url: "https://prod.example.com",
+    client.agent.getRoot
+      .mockReturnValueOnce(response(root))
+      .mockReturnValueOnce(
+        response({
+          ...root,
+          tags: {
+            ...root.tags,
+            prod: {
+              version: 2,
+              dynamic_variables: {
+                service__base_url: "https://prod.example.com",
+              },
             },
           },
-        },
-      }),
-    );
+        }),
+      );
 
     await assignAgentTagCommand("agent_1", "prod", {
       replace: true,
       set: ["service__base_url=https://prod.example.com"],
     });
 
-    expect(client.patch).toHaveBeenCalledWith("/update-agent-root/agent_1", {
-      body: {
-        tags: {
-          prod: {
-            version: 2,
-            dynamic_variables: {
-              service__base_url: "https://prod.example.com",
-            },
+    expect(client.agent.updateRoot).toHaveBeenCalledWith("agent_1", {
+      tags: {
+        prod: {
+          version: 2,
+          dynamic_variables: {
+            service__base_url: "https://prod.example.com",
           },
-          staging: { version: 3, dynamic_variables: { region: "ca" } },
         },
+        staging: { version: 3, dynamic_variables: { region: "ca" } },
       },
-      headers: { "If-Match": '"1"' },
+      "If-Match": '"1"',
     });
   });
 
@@ -406,7 +400,7 @@ describe("agent tag commands", () => {
         },
       },
     };
-    client.get
+    client.agent.getRoot
       .mockReturnValueOnce(response(root))
       .mockReturnValueOnce(response(verified));
 
@@ -426,7 +420,7 @@ describe("agent tag commands", () => {
       }),
     );
     expect(
-      client.patch.mock.calls[0][1].body.tags.staging.dynamic_variables,
+      client.agent.updateRoot.mock.calls[0][1].tags.staging.dynamic_variables,
     ).toEqual({ region: "ca", service__api_key: "rotated-secret" });
   });
 });
