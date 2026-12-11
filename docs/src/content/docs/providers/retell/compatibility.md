@@ -3,7 +3,7 @@ title: Retell API compatibility
 description: Current Retell SDK, endpoint, and payload compatibility
 ---
 
-This page records the verified Retell contract as of 2026-11-10. The package pins `retell-sdk` to exactly `6.2.19`.
+This page records the verified Retell contract as of 2026-12-10. The package pins `retell-sdk` to exactly `6.2.28`.
 
 The CLI calls only current endpoints. It requires the current paginated response envelope with `items` and preserves optional `pagination_key` and `has_more` metadata. Legacy arrays and wrapper objects are rejected with an explicit contract error.
 
@@ -19,20 +19,32 @@ The CLI calls only current endpoints. It requires the current paginated response
 | Batch tests list | `GET /v2/list-batch-tests` | `client.tests.listBatchTests()` |
 | Conversation flow components list | `GET /v2/list-conversation-flow-components` | `client.conversationFlowComponent.list()` |
 | Conversation flows list | `GET /v2/list-conversation-flows` | `client.conversationFlow.list()` |
-| Phone numbers list | `GET /v2/list-phone-numbers` | `client.phoneNumber.list()` |
+| Phone numbers list | `POST /v2/list-phone-numbers` with optional `filter_criteria` | `client.phoneNumber.search()` |
 | Retell LLMs list | `GET /v2/list-retell-llms` | `client.llm.list()` |
 | Retell LLM create and update | `POST /create-retell-llm`, `PATCH /update-retell-llm/{llm_id}` with `model_config` | `client.llm.create()`, `client.llm.update()`; `--model` and `--s2s-model` build `model_config`, and `--file` bodies with `model`, `s2s_model`, `model_high_priority`, `model_ultrafast`, `model_temperature` or `backup_model` are rejected |
 | Test case definitions list | `GET /v2/list-test-case-definitions` | `client.tests.listTestCaseDefinitions()` |
 | Test runs list | `GET /v2/list-test-runs/{test_case_batch_job_id}` | `client.tests.listTestRuns()` |
 | Agent versions list | `GET /list-agent-versions/{agent_id}` | `client.agent.listVersions()` |
 | Agent publish | `POST /publish-agent-version/{agent_id}` with an explicit version | `client.agent.publish()` or `client.chatAgent.publish()` |
-| Agent tags read | `GET /get-agent-root/{agent_id}` | Generic SDK `get()` with the current path |
-| Agent tag assignment and tag dynamic variables | `PATCH /update-agent-root/{agent_id}` with the complete tag map. Each tag is `{ version, dynamic_variables }`, and `dynamic_variables` is a string map (`AgentRootTagState` on the current list-agents schema; `retell-sdk` 6.2.19 `AgentListResponse.Item.Tags`) | Generic SDK `patch()` with the current path |
-| Live call override | `PATCH /v2/update-live-call/{call_id}` | Generic SDK `patch()` with the current path |
-| Call analysis rerun | `PUT /rerun-call-analysis/{call_id}` | Generic SDK `put()` with automatic retries disabled |
-| Chat analysis rerun | `PUT /rerun-chat-analysis/{chat_id}` | Generic SDK `put()` with automatic retries disabled |
+| Agent tags read | `GET /get-agent-root/{agent_id}` | `client.agent.getRoot()`, keeping the response `ETag` |
+| Agent tag assignment and tag dynamic variables | `PATCH /update-agent-root/{agent_id}` with the complete tag map and `If-Match`. Each tag is `{ version, dynamic_variables }`, and `dynamic_variables` is a string map | `client.agent.updateRoot()` |
+| Agent Handbook presets | `GET /get-handbook-presets` | `client.agent.getHandbookPresets()` |
+| Live call override | `PATCH /v2/update-live-call/{call_id}` | `client.call.updateLive()` |
+| Call analysis rerun | `PUT /rerun-call-analysis/{call_id}` | `client.call.rerunAnalysis()` with automatic retries disabled |
+| Chat analysis rerun | `PUT /rerun-chat-analysis/{chat_id}` | `client.chat.rerunAnalysis()` with automatic retries disabled |
+| Escalated chat message | `POST /record-chat-message/{chat_id}` with an idempotency key | `client.chat.recordMessage()` with automatic retries disabled |
+| Campaigns | `create-campaign`, `get-campaign`, `list-campaign`, `update-campaign`, `delete-campaign`, `duplicate-campaign`, `validate-campaign`, `launch-campaign`, `upload-and-launch-campaign`, `pause-campaign`, `resume-campaign`, `stop-campaign`, `purchase-campaign-numbers` | `client.campaign.*` |
+| Campaign contacts | `list-campaign-contacts`, `get-campaign-contact`, `stop-campaign-contact` | `client.campaignContact.*` |
 
-`retell-sdk` 6.2.19 exposes `client.call.updateLive()` and `client.call.rerunAnalysis()`. Agent tags still use the generic request client. `calls update-live` keeps generic `patch()` so the body stays `{ fields_to_override, call_control }`. `calls rerun-analysis` keeps generic `put()` with retries disabled. `calls create-web` follows `client.call.createWebCall()` and prints the v3 connection payload: `call_id`, `access_token`, `transport`, `ice_servers`, and `expires_at`. Tag assignment paginates `GET /list-agent-versions/{agent_id}` when `--agent-version` is set, sends the complete current tag map, and verifies the selected tag with a final read. Dynamic variables on the selected tag are preserved unless variable flags are passed. Those flags merge by default; `--replace` replaces that tag's map. The pinned SDK has no tag-update helper, so the CLI keeps using generic `get()` and `patch()` on the agent-root paths. `calls update-live` supports `override_dynamic_variables`, `metadata`, `data_storage_setting`, `additional_context`, and `trigger_response`, and returns the API's `{ "success": true }` response.
+No command sends a raw HTTP request. `calls create-web` follows `client.call.createWebCall()` and prints the v3 connection payload: `call_id`, `access_token`, `transport`, `ice_servers`, and `expires_at`. Tag assignment paginates `GET /list-agent-versions/{agent_id}` when `--agent-version` is set, sends the complete current tag map with the `ETag` from the last read as `If-Match`, retries twice after a `412`, and verifies the selected tag with a final read. Dynamic variables on the selected tag are preserved unless variable flags are passed. Those flags merge by default; `--replace` replaces that tag's map. `calls update-live` supports `override_dynamic_variables`, `metadata`, `data_storage_setting`, `additional_context`, and `trigger_response`, and returns the API's `{ "success": true }` response. `chats record-message` disables automatic retries because an SMS chat sends before it records; a retry after an uncertain failure can send the SMS twice, so read the chat before retrying with the same `--idempotency-key`.
+
+## Staying current with Retell
+
+Three checks make a new Retell release visible instead of silent:
+
+- Dependabot opens a weekly `fix(deps)` pull request when `retell-sdk` or `twilio` publishes a version (`.github/dependabot.yml`).
+- `src/providers/retell/sdk-coverage.test.ts` lists every method on every SDK resource. A method that is neither mapped to an existing `vac` command nor listed as not exposed, with a reason, fails CI on that pull request.
+- Flag enums such as `--voice-provider`, `--number-provider` and `--data-storage-setting` are checked against the SDK's own types with `satisfies Record<..., true>`, so a value the SDK adds or removes fails `npm run typecheck`. `--transport` is the exception: the SDK types it as a free string and documents `TLS`, `TCP` and `UDP`.
 
 ## Removed legacy contracts
 
@@ -74,6 +86,11 @@ The old endpoint names above are migration history only. They are not present in
 - [Current Update Live Call API](https://docs.retellai.com/api-references/update-live-call)
 - [Rerun Call Analysis API](https://docs.retellai.com/api-references/rerun-call-analysis)
 - [Rerun Chat Analysis API](https://docs.retellai.com/api-references/rerun-chat-analysis)
+- [Create Campaign API](https://docs.retellai.com/api-references/create-campaign)
+- [Agent Handbook configuration (legacy inputs end 2026-12-23)](https://docs.retellai.com/deprecation-notice/2026/12-23_legacy_handbook_config)
+- [Multi-prompt agents (creation ends 2026-12-15, editing ends 2027-02-01)](https://docs.retellai.com/deprecation-notice/2026/12-15_multi_prompt_agents)
+- [Legacy model fields replaced by model_config (2027-01-31)](https://docs.retellai.com/deprecation-notice/2027/01-31_legacy_model_fields)
+- [Retell deprecations and breaking changes](https://docs.retellai.com/deprecation-notice/overview)
 
 ## Verification
 
