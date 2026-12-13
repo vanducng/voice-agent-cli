@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/vanducng/voice-agent-cli/compare/v0.11.2...v0.12.0) (2026-12-13)
+
+
+### Features
+
+* **retell:** support retell-sdk 6.2.28 campaigns and guard against SDK drift ([#44](https://github.com/vanducng/voice-agent-cli/issues/44)) ([5015a4c](https://github.com/vanducng/voice-agent-cli/commit/5015a4c6c612b28fb7d82a7b1b40ded3326ed00b))
+
 ## [0.11.2](https://github.com/vanducng/voice-agent-cli/compare/v0.11.1...v0.11.2) (2026-12-10)
 
 
