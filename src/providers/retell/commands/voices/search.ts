@@ -13,12 +13,13 @@ import {
 import { requireNonEmpty } from "../../../../core/flag-guards";
 import type { VoiceSearchParams } from "retell-sdk/resources/voice";
 
-const VALID_PROVIDERS = [
-  "elevenlabs",
-  "cartesia",
-  "minimax",
-  "fish_audio",
-] as const;
+export const VALID_PROVIDERS = Object.keys({
+  elevenlabs: true,
+  cartesia: true,
+  minimax: true,
+  fish_audio: true,
+  inworld: true,
+} satisfies Record<NonNullable<VoiceSearchParams["voice_provider"]>, true>);
 
 export interface SearchVoicesOptions {
   searchQuery: string;

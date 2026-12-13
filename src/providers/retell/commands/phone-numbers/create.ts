@@ -36,8 +36,18 @@ export interface CreatePhoneNumberOptions {
   fields?: string;
 }
 
-const VALID_COUNTRIES = ["US", "CA"] as const;
-const VALID_PROVIDERS = ["twilio", "telnyx"] as const;
+export const VALID_COUNTRIES = Object.keys({
+  US: true,
+  CA: true,
+} satisfies Record<NonNullable<PhoneNumberCreateParams["country_code"]>, true>);
+export const VALID_PROVIDERS = Object.keys({
+  twilio: true,
+  telnyx: true,
+  bandwidth: true,
+} satisfies Record<
+  NonNullable<PhoneNumberCreateParams["number_provider"]>,
+  true
+>);
 const VALID_TRANSPORTS = ["TLS", "TCP", "UDP"] as const;
 
 export async function createPhoneNumberCommand(

@@ -61,6 +61,13 @@ describe("createPhoneNumberCommand", () => {
     );
   });
 
+  it("accepts every SDK number provider, including bandwidth", async () => {
+    await createPhoneNumberCommand({ numberProvider: "bandwidth" });
+    expect(mockClient.phoneNumber.create).toHaveBeenCalledWith(
+      expect.objectContaining({ number_provider: "bandwidth" }),
+    );
+  });
+
   it("rejects invalid --number-provider", async () => {
     await createPhoneNumberCommand({ numberProvider: "vonage" });
     expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(

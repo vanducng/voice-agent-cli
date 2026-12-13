@@ -21,12 +21,16 @@ export interface AddVoiceResourceOptions {
   fields?: string;
 }
 
-const VALID_PROVIDERS = [
-  "elevenlabs",
-  "cartesia",
-  "minimax",
-  "fish_audio",
-] as const;
+export const VALID_PROVIDERS = Object.keys({
+  elevenlabs: true,
+  cartesia: true,
+  minimax: true,
+  fish_audio: true,
+  inworld: true,
+} satisfies Record<
+  NonNullable<VoiceAddResourceParams["voice_provider"]>,
+  true
+>);
 
 export async function addVoiceResourceCommand(
   options: AddVoiceResourceOptions,

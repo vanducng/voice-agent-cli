@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # Provider SDKs are pinned exactly; a weekly bump PR runs CI, where the SDK coverage test and typed enums flag new Retell API surface.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    allow:
+      - dependency-name: retell-sdk
+      - dependency-name: twilio
+    commit-message:
+      prefix: fix(deps)
+    open-pull-requests-limit: 2

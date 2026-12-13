@@ -16,12 +16,14 @@ Use `vac` as the canonical binary. Treat generated help and structured responses
    vac --version
    ```
 
-2. Install or upgrade only when needed:
+2. Install it when missing (`npm install --global voice-agent-cli`). When it is installed, compare it with the latest release:
 
    ```bash
-   npm install --global voice-agent-cli
-   vac upgrade
+   vac --version
+   npm view voice-agent-cli version
    ```
+
+   If the installed version is older, tell the user and propose `vac upgrade`. Run it only after they agree. An older `vac` can lack commands for newer Retell endpoints or reject values Retell now accepts.
 
 3. Discover the exact command before acting:
 
@@ -203,6 +205,31 @@ vac retell chats rerun-analysis chat_123
 ```
 
 Retrieve the resource before and after the mutation. Do not automatically retry either command because rerunning analysis can replace results and incur work.
+
+### Run an outbound campaign
+
+A campaign calls or texts real contacts. Build it as a draft, check it, and launch only after explicit authorization:
+
+```bash
+vac retell campaigns create --file campaign.json
+vac retell campaigns validate camp_123
+vac retell campaigns launch camp_123 --at 2027-01-05T15:00:00Z
+vac retell campaigns get camp_123 --fields campaign_id,status
+vac retell campaigns contacts list camp_123 --limit 25 --fields campaign_contact_id,stage
+```
+
+`validate` returns `problems`; launch only when it is empty. `launch` without `--at` starts dialing now. `pause` stops new dials and `resume` continues; `stop` is final, so `duplicate` a stopped campaign to run it again. `upload-and-launch` creates and launches in one request, so confirm the CSV and the campaign body with the user first. Mask contact phone numbers to the last 4 digits in reports.
+
+### Reply in an escalated chat
+
+`chats record-message` records a human's message in a chat handed off from the agent. On an SMS chat a `transfer_target` message is also sent as an SMS:
+
+```bash
+vac retell chats record-message chat_123 --role transfer_target \
+  --message "Hi, this is Sam from support." --idempotency-key msg-001
+```
+
+Use a new `--idempotency-key` for each message. Rerunning with a key that already succeeded returns the original `message_id` without sending again. After a failure, the SMS may already have gone out, so read the chat with `vac retell chats get chat_123` before retrying with the same key.
 
 ## Inspect Twilio voice routing
 

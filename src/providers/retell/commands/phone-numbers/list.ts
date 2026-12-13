@@ -1,7 +1,7 @@
 /**
  * Phone Numbers List Command
  *
- * Lists all phone numbers.
+ * Lists phone numbers, optionally filtered.
  * Usage: vac retell phone-numbers list
  */
 
@@ -16,12 +16,19 @@ import {
   getPaginatedItems,
   withPaginationMetadata,
 } from "../../../../core/paginated-response";
-import type { PhoneNumberListParams } from "retell-sdk/resources/phone-number";
+import { loadJsonArg } from "../../../../core/json-arg";
+import type { PhoneNumberSearchParams } from "retell-sdk/resources/phone-number";
+
+export const SORT_ORDERS = Object.keys({
+  ascending: true,
+  descending: true,
+} satisfies Record<NonNullable<PhoneNumberSearchParams["sort_order"]>, true>);
 
 export interface ListPhoneNumbersOptions {
   limit?: string;
   paginationKey?: string;
   sortOrder?: string;
+  filter?: string;
   fields?: string;
 }
 
@@ -35,19 +42,34 @@ export async function listPhoneNumbersCommand(
 ): Promise<void> {
   try {
     const client = getRetellClient();
-    const query: PhoneNumberListParams = {};
+    const query: PhoneNumberSearchParams = {};
     if (options.limit !== undefined) {
       query.limit = parsePositiveIntegerFlag(options.limit, "--limit");
     }
     if (options.paginationKey) query.pagination_key = options.paginationKey;
     if (options.sortOrder) {
-      if (!["ascending", "descending"].includes(options.sortOrder)) {
-        throwValidation("--sort-order must be 'ascending' or 'descending'");
+      if (!SORT_ORDERS.includes(options.sortOrder)) {
+        throwValidation(
+          `--sort-order must be one of: ${SORT_ORDERS.join(", ")}`,
+        );
       }
-      query.sort_order = options.sortOrder as "ascending" | "descending";
+      query.sort_order =
+        options.sortOrder as PhoneNumberSearchParams["sort_order"];
+    }
+    const filter = loadJsonArg(options.filter, "--filter");
+    if (filter !== undefined) {
+      if (
+        filter === null ||
+        typeof filter !== "object" ||
+        Array.isArray(filter)
+      ) {
+        throwValidation("--filter must be a JSON object");
+      }
+      query.filter_criteria =
+        filter as PhoneNumberSearchParams["filter_criteria"];
     }
 
-    const response = await client.phoneNumber.list(query);
+    const response = await client.phoneNumber.search(query);
     const phoneNumbers = getPaginatedItems(response);
 
     // Format for cleaner output

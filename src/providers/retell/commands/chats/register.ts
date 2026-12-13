@@ -2,12 +2,13 @@ import type { Command } from "commander";
 import { createChatCommand } from "./create";
 import { getChatCommand } from "./get";
 import { listChatsCommand } from "./list";
-import { updateChatCommand } from "./update";
+import { DATA_STORAGE_SETTINGS, updateChatCommand } from "./update";
 import { chatCompleteCommand } from "./complete";
 import { createSmsChatCommand } from "./sms";
 import { endChatCommand } from "./end";
 import { deleteChatCommand } from "./delete";
 import { rerunChatAnalysisCommand } from "./rerun-analysis";
+import { recordChatMessageCommand, ROLES } from "./record-message";
 
 export function registerChatsCommands(program: Command): void {
   const chats = program
@@ -60,10 +61,7 @@ export function registerChatsCommands(program: Command): void {
       "--dynamic-variables <json>",
       "Inline JSON or @path overriding dynamic variables",
     )
-    .option(
-      "--data-storage-setting <value>",
-      "everything | basic_attributes_only",
-    )
+    .option("--data-storage-setting <value>", DATA_STORAGE_SETTINGS.join(" | "))
     .option("--fields <fields>", "Comma-separated list of fields to return")
     .action(async (chatId, options) => {
       await updateChatCommand(chatId, options);
@@ -104,6 +102,34 @@ export function registerChatsCommands(program: Command): void {
     .description("End an active chat session")
     .action(async (chatId) => {
       await endChatCommand(chatId);
+    });
+
+  chats
+    .command("record-message <chat_id>")
+    .description(
+      "Record a user or human transfer-target message in an escalated chat; SMS chats send transfer_target messages as SMS",
+    )
+    .requiredOption("--role <role>", ROLES.join(" | "))
+    .requiredOption("--message <text>", "Message text")
+    .requiredOption(
+      "--idempotency-key <key>",
+      "Unique key per message; reuse it to retry the same message without sending twice",
+    )
+    .option(
+      "--transfer-target-name <name>",
+      "Name of the person answering (transfer_target only)",
+    )
+    .addHelpText(
+      "after",
+      `
+Examples:
+  $ vac retell chats record-message chat_123 --role transfer_target \\
+      --message "Hi, this is Sam from support." --idempotency-key msg-001 \\
+      --transfer-target-name Sam
+`,
+    )
+    .action(async (chatId, options) => {
+      await recordChatMessageCommand(chatId, options);
     });
 
   chats

@@ -43,6 +43,14 @@ describe("searchVoicesCommand", () => {
     });
   });
 
+  it("accepts every SDK voice provider, including inworld", async () => {
+    await searchVoicesCommand({ searchQuery: "x", voiceProvider: "inworld" });
+    expect(mockClient.voice.search).toHaveBeenCalledWith({
+      search_query: "x",
+      voice_provider: "inworld",
+    });
+  });
+
   it("rejects invalid --voice-provider", async () => {
     await searchVoicesCommand({
       searchQuery: "x",

@@ -19,17 +19,19 @@ describe("rerunCallAnalysisCommand", () => {
     call_status: "ended",
     call_analysis: { call_summary: "Updated summary" },
   };
-  const put = vi.fn().mockResolvedValue(response);
+  const rerunAnalysis = vi.fn().mockResolvedValue(response);
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(retellClient.getRetellClient).mockReturnValue({ put } as never);
+    vi.mocked(retellClient.getRetellClient).mockReturnValue({
+      call: { rerunAnalysis },
+    } as never);
   });
 
   it("reruns call analysis without automatic retries", async () => {
     await rerunCallAnalysisCommand("call/1");
 
-    expect(put).toHaveBeenCalledWith("/rerun-call-analysis/call%2F1", {
+    expect(rerunAnalysis).toHaveBeenCalledWith("call/1", {
       maxRetries: 0,
     });
     expect(outputFormatter.outputJson).toHaveBeenCalledWith(response);
@@ -37,7 +39,7 @@ describe("rerunCallAnalysisCommand", () => {
 
   it("delegates SDK errors", async () => {
     const error = new Error("request failed");
-    put.mockRejectedValueOnce(error);
+    rerunAnalysis.mockRejectedValueOnce(error);
 
     await rerunCallAnalysisCommand("call_1");
 

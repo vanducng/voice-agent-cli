@@ -8,6 +8,7 @@ const retellCommands = [
   "agents",
   "batch-calls",
   "calls",
+  "campaigns",
   "chat-agents",
   "chats",
   "concurrency",

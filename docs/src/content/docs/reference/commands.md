@@ -19,7 +19,7 @@ vac [--help] [--version]
 | Group             | Purpose                                                          |
 | ----------------- | ---------------------------------------------------------------- |
 | `login`           | Save Retell credentials                                          |
-| `agents`          | List, inspect, create, version, tag, publish, and delete voice agents |
+| `agents`          | List, inspect, create, version, tag, publish, and delete voice agents; list handbook presets |
 | `agent`           | Get or update full voice-agent configuration                     |
 | `agent-publish`   | Compatibility alias for publishing a voice-agent draft           |
 | `prompts`         | Pull, diff, and update prompt directories                        |
@@ -28,15 +28,16 @@ vac [--help] [--version]
 | `calls`           | Create, update, control, rerun analysis, stop, and delete calls |
 | `transcripts`     | List, get, search, and analyze call records                      |
 | `batch-calls`     | Schedule bulk outbound calls                                     |
+| `campaigns`       | Create, validate, launch, pause, resume, stop, and duplicate outbound campaigns; read or stop their contacts |
 | `exports`         | List export requests                                             |
 | `concurrency`     | Inspect organization call concurrency                            |
 | `llms`            | Manage Retell LLM response engines                               |
 | `flows`           | Manage conversation flows                                        |
 | `flow-components` | Manage reusable flow components                                  |
 | `chat-agents`     | Manage and publish chat agents                                   |
-| `chats`           | Manage sessions, completions, and post-chat analysis            |
+| `chats`           | Manage sessions, completions, escalated-chat messages, and post-chat analysis |
 | `playground`      | Run stateless playground completions                             |
-| `phone-numbers`   | Purchase, import, bind, update, and release numbers              |
+| `phone-numbers`   | List with filters, purchase, import, bind, update, and release numbers |
 | `voices`          | List, search, clone, and add voice resources                     |
 | `kb`              | Manage knowledge bases and sources                               |
 

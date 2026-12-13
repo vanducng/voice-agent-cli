@@ -1,12 +1,20 @@
 import { loadJsonArg } from "../../../../core/json-arg";
 import { getRetellClient } from "../../services/retell-client";
 import { handleSdkError, outputJson } from "../../services/output-formatter";
+import type { CallUpdateLiveParams } from "retell-sdk/resources/call";
 
-const DATA_STORAGE_SETTINGS = [
-  "everything",
-  "everything_except_pii",
-  "basic_attributes_only",
-] as const;
+export const DATA_STORAGE_SETTINGS = Object.keys({
+  everything: true,
+  everything_except_pii: true,
+  basic_attributes_only: true,
+} satisfies Record<
+  NonNullable<
+    NonNullable<
+      CallUpdateLiveParams["fields_to_override"]
+    >["data_storage_setting"]
+  >,
+  true
+>);
 
 export interface UpdateLiveCallOptions {
   dynamicVariables?: string;
@@ -89,19 +97,14 @@ export async function updateLiveCallCommand(
       );
     }
 
-    const result = await getRetellClient().patch<{ success: boolean }>(
-      `/v2/update-live-call/${encodeURIComponent(callId)}`,
-      {
-        body: {
-          ...(Object.keys(fieldsToOverride).length > 0
-            ? { fields_to_override: fieldsToOverride }
-            : {}),
-          ...(Object.keys(callControl).length > 0
-            ? { call_control: callControl }
-            : {}),
-        },
-      },
-    );
+    const result = await getRetellClient().call.updateLive(callId, {
+      ...(Object.keys(fieldsToOverride).length > 0
+        ? { fields_to_override: fieldsToOverride }
+        : {}),
+      ...(Object.keys(callControl).length > 0
+        ? { call_control: callControl }
+        : {}),
+    });
     outputJson(result);
   } catch (error) {
     handleSdkError(error);

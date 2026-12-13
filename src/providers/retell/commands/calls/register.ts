@@ -2,8 +2,11 @@ import type { Command } from "commander";
 import { createPhoneCallCommand } from "./create-phone";
 import { createWebCallCommand } from "./create-web";
 import { registerPhoneCallCommand } from "./register-phone";
-import { updateCallCommand } from "./update";
-import { updateLiveCallCommand } from "./update-live";
+import { DATA_STORAGE_SETTINGS, updateCallCommand } from "./update";
+import {
+  DATA_STORAGE_SETTINGS as LIVE_DATA_STORAGE_SETTINGS,
+  updateLiveCallCommand,
+} from "./update-live";
 import { deleteCallCommand } from "./delete";
 import { stopCallCommand } from "./stop";
 import { rerunCallAnalysisCommand } from "./rerun-analysis";
@@ -100,10 +103,7 @@ Examples:
       "--custom-attributes <json>",
       "Inline JSON or @path for custom attributes",
     )
-    .option(
-      "--data-storage-setting <value>",
-      "everything | everything_except_pii | basic_attributes_only",
-    )
+    .option("--data-storage-setting <value>", DATA_STORAGE_SETTINGS.join(" | "))
     .option("--fields <fields>", "Comma-separated list of fields to return")
     .action(async (callId, options) => {
       await updateCallCommand(callId, options);
@@ -119,7 +119,7 @@ Examples:
     .option("--metadata <json>", "Inline JSON or @path for call metadata")
     .option(
       "--data-storage-setting <value>",
-      "everything | everything_except_pii | basic_attributes_only",
+      LIVE_DATA_STORAGE_SETTINGS.join(" | "),
     )
     .option("--additional-context <text>", "Inject context into the live call")
     .option("--trigger-response", "Trigger an immediate agent response")

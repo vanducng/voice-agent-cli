@@ -1,8 +1,12 @@
 import type { Command } from "commander";
-import { listPhoneNumbersCommand } from "./list";
+import { listPhoneNumbersCommand, SORT_ORDERS } from "./list";
 import { getPhoneNumberCommand } from "./get";
 import { importPhoneNumberCommand } from "./import";
-import { createPhoneNumberCommand } from "./create";
+import {
+  createPhoneNumberCommand,
+  VALID_COUNTRIES,
+  VALID_PROVIDERS,
+} from "./create";
 import { updatePhoneNumberCommand } from "./update";
 import { deletePhoneNumberCommand } from "./delete";
 
@@ -13,16 +17,21 @@ export function registerPhoneNumbersCommands(program: Command): void {
 
   phoneNumbers
     .command("list")
-    .description("List all phone numbers")
+    .description("List phone numbers, optionally filtered")
     .option("--limit <n>", "Maximum number of phone numbers to return")
     .option("--pagination-key <key>", "Pagination key for the next page")
-    .option("--sort-order <order>", "ascending or descending")
+    .option("--sort-order <order>", SORT_ORDERS.join(" | "))
+    .option(
+      "--filter <json>",
+      "Inline JSON or @path with filter_criteria, such as query or inbound_agents",
+    )
     .option("--fields <fields>", "Comma-separated list of fields to return")
     .addHelpText(
       "after",
       `
 Examples:
   $ vac retell phone-numbers list
+  $ vac retell phone-numbers list --filter '{"query":"415"}'
   $ vac retell phone-numbers list --limit 25 --sort-order descending
   $ vac retell phone-numbers list --fields phone_number,nickname,inbound_agents
   `,
@@ -91,9 +100,12 @@ SMS agent bindings are not supported on import. Use \`phone-numbers update\` aft
   phoneNumbers
     .command("create")
     .description("Purchase a new phone number and bind agents")
-    .option("--country-code <code>", "Country code: US or CA")
+    .option(
+      "--country-code <code>",
+      `Country code: ${VALID_COUNTRIES.join(" | ")}`,
+    )
     .option("--area-code <code>", "3-digit US area code")
-    .option("--number-provider <provider>", "twilio or telnyx")
+    .option("--number-provider <provider>", VALID_PROVIDERS.join(" | "))
     .option("--toll-free", "Purchase a toll-free number")
     .option("--nickname <name>", "Friendly name for reference")
     .option("--phone-number <number>", "Specific E.164 number to purchase")

@@ -42,7 +42,7 @@ JSON stdout or structured JSON stderr
 
 ## Request flow
 
-Most provider commands obtain the singleton from `src/providers/retell/services/retell-client.ts`. It resolves credentials, then creates `retell-sdk` with two retries and a 60-second timeout. The same client can send an explicit authenticated path for an operation outside the SDK resource helpers, as `src/providers/retell/commands/calls/update-live.ts` does.
+Retell commands obtain the singleton from `src/providers/retell/services/retell-client.ts`. It resolves credentials, then creates `retell-sdk` with two retries and a 60-second timeout. Commands call SDK resource methods only; `src/providers/retell/sdk-coverage.test.ts` maps each SDK method to the command that uses it.
 
 Inputs cross provider-neutral parsers where appropriate. Outputs pass through `src/providers/retell/services/output-formatter.ts`, which preserves successful provider JSON and maps failures to the shared structured error contract.
 
