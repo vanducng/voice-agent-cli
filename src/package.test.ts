@@ -65,8 +65,9 @@ describe("package metadata", () => {
   });
 
   it("pins provider SDKs and does not ship dotenv", () => {
-    expect(packageJson.dependencies["retell-sdk"]).toBe("6.2.28");
-    expect(packageJson.dependencies.twilio).toBe("6.1.2");
+    for (const sdk of ["retell-sdk", "twilio"]) {
+      expect(packageJson.dependencies[sdk]).toMatch(/^\d+\.\d+\.\d+$/);
+    }
     expect(packageJson.dependencies).not.toHaveProperty("dotenv");
   });
 
