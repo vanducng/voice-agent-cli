@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.1](https://github.com/vanducng/voice-agent-cli/compare/v0.12.0...v0.12.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** bump twilio from 6.1.2 to 6.4.1 ([900964b](https://github.com/vanducng/voice-agent-cli/commit/900964be9f7cd9e3b0672d6ad504bec4acc32419))
+* **deps:** bump twilio from 6.1.2 to 6.4.1 ([d79ecde](https://github.com/vanducng/voice-agent-cli/commit/d79ecdefcabe226a0647ca7cb22b96e43e982846))
+
 ## [0.12.0](https://github.com/vanducng/voice-agent-cli/compare/v0.11.2...v0.12.0) (2026-12-13)
 
 
