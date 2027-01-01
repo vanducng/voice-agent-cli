@@ -21,6 +21,7 @@ import type {
   ToolsImportOutput,
   AnyTool,
 } from "../../types/tools";
+import { rejectRemovedLlmStatesField } from "../../services/agent-payload";
 
 /**
  * Options for the import tools command
@@ -108,14 +109,14 @@ export async function importToolsCommand(
         return;
       }
 
-      // Get current LLM config
+      rejectRemovedLlmStatesField(
+        importData.tools as unknown as Record<string, unknown>,
+        "Import file tools",
+      );
+
       const llm = await client.llm.retrieve(source.llmId);
-
-      // Prepare updated tools arrays
       let generalTools = [...(llm.general_tools ?? [])];
-      const states = [...(llm.states ?? [])];
 
-      // Process general tools
       if (importData.tools.general) {
         for (const tool of importData.tools.general) {
           if (existingNames.has(tool.name)) {
@@ -138,49 +139,6 @@ export async function importToolsCommand(
         }
       }
 
-      // Process state tools
-      if (importData.tools.states) {
-        for (const [stateName, tools] of Object.entries(
-          importData.tools.states,
-        )) {
-          const stateIndex = states.findIndex((s) => s.name === stateName);
-          if (stateIndex === -1) {
-            outputError(
-              `State '${stateName}' not found in agent. Available states: ${states.map((s) => s.name).join(", ") || "none"}`,
-              "STATE_NOT_FOUND",
-            );
-            return;
-          }
-
-          const stateTools = [...(states[stateIndex].tools ?? [])];
-
-          for (const tool of tools as AnyTool[]) {
-            if (existingNames.has(tool.name)) {
-              if (options.replace) {
-                const idx = stateTools.findIndex(
-                  (t: any) => t.name === tool.name,
-                );
-                if (idx !== -1) {
-                  stateTools[idx] = tool as any;
-                  toolsReplaced.push(`${stateName}/${tool.name}`);
-                }
-              } else {
-                toolsSkipped.push(`${stateName}/${tool.name}`);
-              }
-            } else {
-              stateTools.push(tool as any);
-              toolsAdded.push(`${stateName}/${tool.name}`);
-              existingNames.add(tool.name);
-            }
-          }
-
-          states[stateIndex] = {
-            ...states[stateIndex],
-            tools: stateTools as any,
-          };
-        }
-      }
-
       // Handle dry-run
       if (options.dryRun) {
         outputSuccess({
@@ -199,7 +157,6 @@ export async function importToolsCommand(
       // Apply changes
       await client.llm.update(source.llmId, {
         general_tools: generalTools as any,
-        states: states as any,
       });
 
       const output: ToolsImportOutput = {

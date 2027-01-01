@@ -66,3 +66,30 @@ export function validateCurrentAgentPayload<T extends Record<string, unknown>>(
 
   return payload;
 }
+
+const LLM_STATES_NEXT_STEPS: [string, ...string[]] = [
+  "Convert the agent to a conversation flow. Retell LLM create and update no longer accept states.",
+  "Use conversation-flow commands (vac retell flows, vac retell tools --component) for node-specific prompts and tools.",
+  "See https://docs.retellai.com/deprecation-notice/2026/12-15_multi_prompt_agents",
+];
+
+export function rejectRemovedLlmStatesField(
+  payload: Record<string, unknown>,
+  source: string,
+): void {
+  if (Object.hasOwn(payload, "states")) {
+    throw new RetellPayloadValidationError(
+      `${source} includes removed multi-prompt field states.`,
+      LLM_STATES_NEXT_STEPS,
+    );
+  }
+}
+
+export function rejectRemovedLlmStateOption(state?: string): void {
+  if (state) {
+    throw new RetellPayloadValidationError(
+      "Retell LLM states (multi-prompt) are no longer part of the current API.",
+      LLM_STATES_NEXT_STEPS,
+    );
+  }
+}

@@ -18,6 +18,7 @@ import {
   handleSdkError,
 } from "../../services/output-formatter";
 import type { AnyTool, ToolMutationOutput } from "../../types/tools";
+import { rejectRemovedLlmStateOption } from "../../services/agent-payload";
 
 /**
  * Options for the add tool command
@@ -113,83 +114,41 @@ export async function addToolCommand(
     const client = getRetellClient();
 
     if (source.type === "retell-llm") {
+      rejectRemovedLlmStateOption(options.state);
+
       // Handle dry-run
       if (options.dryRun) {
-        const location = options.state
-          ? `state '${options.state}'`
-          : "general tools";
         outputSuccess({
           message: "Dry run - no changes applied",
           agent_id: agentId,
           agent_name: source.agentName,
           tool_name: tool.name,
           operation: "add",
-          location: options.state
-            ? { location: "state", stateName: options.state }
-            : { location: "general" },
+          location: { location: "general" },
           tool_preview: tool,
-          would_add_to: location,
+          would_add_to: "general tools",
         });
         return;
       }
 
-      // Get current LLM config
       const llm = await client.llm.retrieve(source.llmId);
+      const generalTools = [...(llm.general_tools ?? [])];
+      generalTools.push(tool as any);
 
-      if (options.state) {
-        // Add to specific state
-        const states = llm.states ?? [];
-        const stateIndex = states.findIndex((s) => s.name === options.state);
+      await client.llm.update(source.llmId, {
+        general_tools: generalTools as any,
+      });
 
-        if (stateIndex === -1) {
-          outputError(
-            `State '${options.state}' not found. Available states: ${states.map((s) => s.name).join(", ") || "none"}`,
-            "STATE_NOT_FOUND",
-          );
-          return;
-        }
-
-        // Add tool to state
-        const updatedStates = [...states];
-        const stateTools = [...(updatedStates[stateIndex].tools ?? [])];
-        stateTools.push(tool as any);
-        updatedStates[stateIndex] = {
-          ...updatedStates[stateIndex],
-          tools: stateTools as any,
-        };
-
-        await client.llm.update(source.llmId, { states: updatedStates as any });
-
-        const output: ToolMutationOutput = {
-          message: "Tool added successfully (draft version)",
-          agent_id: agentId,
-          agent_name: source.agentName,
-          tool_name: tool.name,
-          operation: "add",
-          location: { location: "state", stateName: options.state },
-          note: `Run 'vac retell agents publish ${agentId}' to publish changes to production`,
-        };
-        outputSuccess(output);
-      } else {
-        // Add to general tools
-        const generalTools = [...(llm.general_tools ?? [])];
-        generalTools.push(tool as any);
-
-        await client.llm.update(source.llmId, {
-          general_tools: generalTools as any,
-        });
-
-        const output: ToolMutationOutput = {
-          message: "Tool added successfully (draft version)",
-          agent_id: agentId,
-          agent_name: source.agentName,
-          tool_name: tool.name,
-          operation: "add",
-          location: { location: "general" },
-          note: `Run 'vac retell agents publish ${agentId}' to publish changes to production`,
-        };
-        outputSuccess(output);
-      }
+      const output: ToolMutationOutput = {
+        message: "Tool added successfully (draft version)",
+        agent_id: agentId,
+        agent_name: source.agentName,
+        tool_name: tool.name,
+        operation: "add",
+        location: { location: "general" },
+        note: `Run 'vac retell agents publish ${agentId}' to publish changes to production`,
+      };
+      outputSuccess(output);
     } else {
       // Conversation Flow
       // Handle dry-run

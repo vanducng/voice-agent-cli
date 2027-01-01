@@ -15,6 +15,7 @@ import { readJsonObjectFile } from "../../../../core/json-arg";
 import { parseNumericFlag } from "../../../../core/numeric-flag";
 import type { LlmUpdateParams } from "retell-sdk/resources/llm";
 import { rejectLegacyModelFields, throwValidation } from "./model-config";
+import { rejectRemovedLlmStatesField } from "../../services/agent-payload";
 
 export interface UpdateLlmOptions {
   file: string;
@@ -33,6 +34,7 @@ export async function updateLlmCommand(
         "--file body is empty. Pass at least one mutation field (e.g. general_prompt, model_config).",
       );
     rejectLegacyModelFields(rawBody, "--file");
+    rejectRemovedLlmStatesField(rawBody, "--file");
     const body = rawBody as unknown as LlmUpdateParams;
 
     if (options.version !== undefined) {

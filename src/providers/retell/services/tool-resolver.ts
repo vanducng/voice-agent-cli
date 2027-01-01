@@ -3,7 +3,7 @@
  *
  * Resolves tools from an agent based on its response engine type.
  * Handles tool extraction from:
- * - Retell LLM: general_tools[] and states[].tools[]
+ * - Retell LLM: general_tools[]
  * - Conversation Flow: tools[] and components[].tools[]
  */
 
@@ -42,19 +42,8 @@ export async function resolveToolsSource(
     // Fetch Retell LLM configuration
     const llm = await client.llm.retrieve(agent.response_engine.llm_id);
 
-    // Extract general tools
     const generalTools = (llm.general_tools ?? []) as RetellLlmTool[];
-
-    // Extract state-specific tools
     const stateTools: Record<string, RetellLlmTool[]> = {};
-    if (llm.states) {
-      for (const state of llm.states) {
-        const tools = (state.tools ?? []) as RetellLlmTool[];
-        if (tools.length > 0) {
-          stateTools[state.name] = tools;
-        }
-      }
-    }
 
     // Calculate total count
     const stateToolCount = Object.values(stateTools).reduce(

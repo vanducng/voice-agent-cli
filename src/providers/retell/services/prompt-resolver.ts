@@ -20,11 +20,6 @@ export type RetellLlmPrompts = {
   version: number;
   general_prompt: string;
   begin_message?: string;
-  states?: Array<{
-    name: string;
-    state_prompt: string;
-    edges?: unknown[];
-  }>;
 };
 
 /**
@@ -106,7 +101,6 @@ export async function resolvePromptSource(
         version: llm.version!,
         general_prompt: llm.general_prompt!,
         begin_message: llm.begin_message ?? undefined,
-        states: (llm.states ?? undefined) as any,
       },
     };
   }

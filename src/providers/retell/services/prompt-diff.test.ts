@@ -167,48 +167,6 @@ describe("generateDiff", () => {
       expect(result.changes["begin_message"].new).toBeNull();
     });
 
-    it.skip("should detect changes in states array", () => {
-      const local: LocalPrompts = {
-        type: "retell-llm",
-        metadata: {
-          type: "retell-llm",
-          agent_name: "Test Agent",
-          llm_id: "llm_123",
-          version: 1,
-          pulled_at: "2024-01-01T00:00:00Z",
-        },
-        prompts: {
-          general_prompt: "You are a helpful assistant.",
-          states: [
-            { name: "greeting", state_prompt: "Greet the user warmly." },
-            { name: "help", state_prompt: "Provide assistance." },
-          ],
-        },
-      };
-
-      const remote: PromptSource = {
-        type: "retell-llm",
-        llmId: "llm_123",
-        agentName: "Test Agent",
-        prompts: {
-          llm_id: "llm_123",
-          version: 1,
-          general_prompt: "You are a helpful assistant.",
-          states: [
-            { name: "greeting", state_prompt: "Greet the user." },
-            { name: "help", state_prompt: "Provide assistance." },
-          ],
-        },
-      };
-
-      const result = generateDiff("llm_123", local, remote);
-
-      expect(result.has_changes).toBe(true);
-      // Deep array comparison - changes detected at array level
-      expect(result.changes["states"]).toBeDefined();
-      expect(result.changes["states"].change_type).toBe("modified");
-    });
-
     it("should detect multiple changes across different fields", () => {
       const local: LocalPrompts = {
         type: "retell-llm",
@@ -222,7 +180,6 @@ describe("generateDiff", () => {
         prompts: {
           general_prompt: "You are a VERY helpful assistant.",
           begin_message: "Hi there!",
-          states: [{ name: "greeting", state_prompt: "Greet warmly." }],
         },
       };
 
@@ -242,7 +199,6 @@ describe("generateDiff", () => {
 
       expect(result.has_changes).toBe(true);
       expect(Object.keys(result.changes).length).toBeGreaterThan(0);
-      // Should detect general_prompt, begin_message, and states changes
     });
   });
 

@@ -18,6 +18,7 @@ import {
   rejectLegacyModelFields,
   throwValidation,
 } from "./model-config";
+import { rejectRemovedLlmStatesField } from "../../services/agent-payload";
 
 export interface CreateLlmOptions {
   file?: string;
@@ -50,6 +51,7 @@ export async function createLlmCommand(
       }
       const body = readJsonObjectFile(options.file, "--file");
       rejectLegacyModelFields(body, "--file");
+      rejectRemovedLlmStatesField(body, "--file");
       params = body as unknown as LlmCreateParams;
     } else {
       params = {};

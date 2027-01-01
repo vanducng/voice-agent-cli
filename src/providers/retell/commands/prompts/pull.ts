@@ -3,7 +3,7 @@
  *
  * Downloads agent prompts to local files for editing.
  * Creates different file structures based on agent type:
- * - retell-llm: general_prompt.md, begin_message.txt, states/
+ * - retell-llm: general_prompt.md, begin_message.txt
  * - conversation-flow: global_prompt.md, nodes.json
  */
 
@@ -158,18 +158,6 @@ function saveRetellLlmPrompts(
   if (prompts.begin_message) {
     writeFileSync(join(agentDir, "begin_message.txt"), prompts.begin_message);
   }
-
-  // Save states if present
-  if (prompts.states && prompts.states.length > 0) {
-    const statesDir = join(agentDir, "states");
-    mkdirSync(statesDir, { recursive: true });
-
-    prompts.states.forEach((state) => {
-      const filename = `${state.name}.md`;
-      const content = `# State: ${state.name}\n\n${state.state_prompt}`;
-      writeFileSync(join(statesDir, filename), content);
-    });
-  }
 }
 
 /**
@@ -223,9 +211,6 @@ function getFilesCreated(
     files.push("general_prompt.md");
     if (promptSource.prompts.begin_message) {
       files.push("begin_message.txt");
-    }
-    if (promptSource.prompts.states && promptSource.prompts.states.length > 0) {
-      files.push(`states/ (${promptSource.prompts.states.length} state files)`);
     }
   } else if (type === "conversation-flow") {
     files.push("global_prompt.md");

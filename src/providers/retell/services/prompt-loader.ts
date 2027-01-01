@@ -5,7 +5,7 @@
  * Used by both diff and update commands to ensure consistency.
  */
 
-import { readFileSync, existsSync, readdirSync } from "fs";
+import { readFileSync, existsSync } from "fs";
 import { join } from "path";
 import type { RetellLlmPrompts, FlowPrompts } from "./prompt-resolver";
 
@@ -128,52 +128,11 @@ function loadRetellLlmPrompts(
     }
   }
 
-  // Load states (optional)
   const statesDir = join(agentDir, "states");
   if (existsSync(statesDir)) {
-    try {
-      const stateFiles = readdirSync(statesDir).filter((f) =>
-        f.endsWith(".md"),
-      );
-      if (stateFiles.length > 0) {
-        prompts.states = stateFiles.map((file) => {
-          const stateName = file.replace(".md", "");
-          let content: string;
-
-          try {
-            content = readFileSync(join(statesDir, file), "utf-8");
-          } catch (error: any) {
-            throw new Error(
-              `Failed to read state file ${file}: ${error.message}`,
-            );
-          }
-
-          // Extract state_prompt from markdown content using regex
-          // Format: "# State: name\n\nprompt content"
-          const STATE_HEADER_REGEX = /^#\s+State:\s+(.+)$/m;
-          const match = content.match(STATE_HEADER_REGEX);
-          if (!match) {
-            throw new Error(
-              `Invalid state file format in ${file}: missing "# State:" header`,
-            );
-          }
-          const statePrompt = content.replace(STATE_HEADER_REGEX, "").trim();
-
-          return {
-            name: stateName,
-            state_prompt: statePrompt,
-          };
-        });
-      }
-    } catch (error: any) {
-      if (
-        error.message.includes("Invalid state file format") ||
-        error.message.includes("Failed to read state file")
-      ) {
-        throw error; // Re-throw our custom errors
-      }
-      throw new Error(`Failed to read states directory: ${error.message}`);
-    }
+    throw new Error(
+      "Local states/ is no longer supported. Convert the agent to a conversation flow; Retell LLM create and update no longer accept states.",
+    );
   }
 
   return prompts as Omit<RetellLlmPrompts, "llm_id" | "version">;

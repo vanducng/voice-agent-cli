@@ -24,12 +24,10 @@ Retell LLM agents use:
 .voice-agent/retell/prompts/<agent-id>/
 ├── metadata.json
 ├── general_prompt.md
-├── begin_message.txt
-└── states/
-    └── <state-name>.md
+└── begin_message.txt
 ```
 
-`begin_message.txt` and `states/` are optional. Conversation Flow agents use:
+`begin_message.txt` is optional. A local `states/` directory is rejected; multi-prompt LLM states were removed from the current Retell LLM contract. Conversation Flow agents use:
 
 ```text
 .voice-agent/retell/prompts/<agent-id>/
