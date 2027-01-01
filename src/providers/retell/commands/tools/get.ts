@@ -13,6 +13,7 @@ import {
   filterFields,
 } from "../../services/output-formatter";
 import type { ToolGetOutput } from "../../types/tools";
+import { rejectRemovedLlmStateOption } from "../../services/agent-payload";
 
 /**
  * Options for the get tool command
@@ -46,9 +47,12 @@ export async function getToolCommand(
       return;
     }
 
-    // Determine location hint based on agent type
+    if (source.type === "retell-llm") {
+      rejectRemovedLlmStateOption(options.state);
+    }
+
     const locationHint =
-      source.type === "retell-llm" ? options.state : options.component;
+      source.type === "retell-llm" ? undefined : options.component;
 
     // Find the tool
     const result = await findTool(agentId, toolName, locationHint);

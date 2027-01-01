@@ -181,52 +181,6 @@ function generateRetellLlmDiff(
     }
   }
 
-  // Compare states
-  const localStates = localPrompts.prompts.states || [];
-  const remoteStates = remotePrompts.prompts.states || [];
-
-  // Create maps for easier comparison
-  const localStatesMap = new Map(
-    localStates.map((s) => [s.name, s.state_prompt]),
-  );
-  const remoteStatesMap = new Map(
-    remoteStates.map((s) => [s.name, s.state_prompt]),
-  );
-
-  // Find added and modified states
-  for (const [stateName, localPrompt] of localStatesMap) {
-    const remotePrompt = remoteStatesMap.get(stateName);
-    const fieldKey = `states.${stateName}`;
-
-    if (remotePrompt === undefined) {
-      // State added locally
-      changes[fieldKey] = {
-        old: null,
-        new: localPrompt,
-        change_type: "added",
-      };
-    } else if (localPrompt !== remotePrompt) {
-      // State modified locally
-      changes[fieldKey] = {
-        old: remotePrompt,
-        new: localPrompt,
-        change_type: "modified",
-      };
-    }
-  }
-
-  // Find removed states
-  for (const [stateName, remotePrompt] of remoteStatesMap) {
-    if (!localStatesMap.has(stateName)) {
-      const fieldKey = `states.${stateName}`;
-      changes[fieldKey] = {
-        old: remotePrompt,
-        new: null,
-        change_type: "removed",
-      };
-    }
-  }
-
   return {
     agent_id: agentId,
     agent_type: "retell-llm",

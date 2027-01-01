@@ -60,6 +60,30 @@ describe("addToolCommand", () => {
     );
   });
 
+  it("rejects --state on Retell LLM agents", async () => {
+    vi.mocked(toolResolver.resolveToolsSource).mockResolvedValue({
+      type: "retell-llm",
+      agentId: "agent_1",
+      agentName: "Support",
+      llmId: "llm_1",
+      generalTools: [],
+      stateTools: {},
+      totalCount: 0,
+    });
+    vi.mocked(fs.readFileSync).mockReturnValue(
+      JSON.stringify({ name: "end", type: "end_call" }),
+    );
+
+    await addToolCommand("agent_1", { file: "tool.json", state: "greeting" });
+
+    expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "RetellPayloadValidationError",
+        message: expect.stringContaining("states"),
+      }),
+    );
+  });
+
   it("preserves a supplied conversation-flow custom tool ID", async () => {
     vi.mocked(fs.readFileSync).mockReturnValue(
       JSON.stringify({

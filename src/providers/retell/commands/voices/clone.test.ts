@@ -20,7 +20,8 @@ vi.mock("fs", async () => {
   return {
     ...actual,
     existsSync: vi.fn(
-      (p: string) => p === "/ok/one.wav" || p === "/ok/two.wav",
+      (p: string) =>
+        p === "/ok/one.wav" || p === "/ok/two.wav" || p === "/ok/consent.wav",
     ),
     createReadStream: vi.fn(() => stubStream),
   };
@@ -90,6 +91,61 @@ describe("cloneVoiceCommand", () => {
     expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
       expect.objectContaining({ name: "ValidationError" }),
     );
+  });
+
+  it("clones with openai and a consent recording", async () => {
+    await cloneVoiceCommand({
+      voiceName: "Live Clone",
+      voiceProvider: "openai",
+      file: ["/ok/one.wav"],
+      consentRecording: "/ok/consent.wav",
+      gender: "neutral",
+    });
+    expect(mockClient.voice.clone).toHaveBeenCalledWith({
+      voice_name: "Live Clone",
+      voice_provider: "openai",
+      files: [stubStream],
+      consent_recording: stubStream,
+      gender: "neutral",
+    });
+  });
+
+  it("clones with xai", async () => {
+    await cloneVoiceCommand({
+      voiceName: "Grok Clone",
+      voiceProvider: "xai",
+      file: ["/ok/one.wav"],
+    });
+    expect(mockClient.voice.clone).toHaveBeenCalledWith({
+      voice_name: "Grok Clone",
+      voice_provider: "xai",
+      files: [stubStream],
+    });
+  });
+
+  it("requires --consent-recording for openai", async () => {
+    await cloneVoiceCommand({
+      voiceName: "Live Clone",
+      voiceProvider: "openai",
+      file: ["/ok/one.wav"],
+    });
+    expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "ValidationError" }),
+    );
+    expect(mockClient.voice.clone).not.toHaveBeenCalled();
+  });
+
+  it("rejects a second --file for openai", async () => {
+    await cloneVoiceCommand({
+      voiceName: "Live Clone",
+      voiceProvider: "openai",
+      file: ["/ok/one.wav", "/ok/two.wav"],
+      consentRecording: "/ok/consent.wav",
+    });
+    expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "ValidationError" }),
+    );
+    expect(mockClient.voice.clone).not.toHaveBeenCalled();
   });
 
   it("rejects empty-string --voice-name", async () => {

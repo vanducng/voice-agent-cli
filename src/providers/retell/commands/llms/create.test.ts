@@ -54,7 +54,7 @@ describe("createLlmCommand", () => {
     const body = {
       general_prompt: "From file",
       model_config: { type: "cascading", primary: { model: "gpt-4.1" } },
-      states: [],
+      start_speaker: "agent",
     };
     writeFileSync(tmpFile, JSON.stringify(body));
     await createLlmCommand({ file: tmpFile });
@@ -72,6 +72,21 @@ describe("createLlmCommand", () => {
     await createLlmCommand({ model: "gpt-4.1", s2sModel: "gpt-realtime" });
     expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
       expect.objectContaining({ name: "ValidationError" }),
+    );
+    expect(mockClient.llm.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects removed states in --file", async () => {
+    writeFileSync(
+      tmpFile,
+      JSON.stringify({ general_prompt: "From file", states: [] }),
+    );
+    await createLlmCommand({ file: tmpFile });
+    expect(outputFormatter.handleSdkError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "RetellPayloadValidationError",
+        message: expect.stringContaining("states"),
+      }),
     );
     expect(mockClient.llm.create).not.toHaveBeenCalled();
   });

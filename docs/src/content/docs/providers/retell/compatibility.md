@@ -3,7 +3,7 @@ title: Retell API compatibility
 description: Current Retell SDK, endpoint, and payload compatibility
 ---
 
-This page records the verified Retell contract as of 2026-12-10. The package pins `retell-sdk` to exactly `6.2.28`.
+This page records the verified Retell contract as of 2027-01-01. The package pins `retell-sdk` to exactly `6.2.33`.
 
 The CLI calls only current endpoints. It requires the current paginated response envelope with `items` and preserves optional `pagination_key` and `has_more` metadata. Legacy arrays and wrapper objects are rejected with an explicit contract error.
 
@@ -21,7 +21,7 @@ The CLI calls only current endpoints. It requires the current paginated response
 | Conversation flows list | `GET /v2/list-conversation-flows` | `client.conversationFlow.list()` |
 | Phone numbers list | `POST /v2/list-phone-numbers` with optional `filter_criteria` | `client.phoneNumber.search()` |
 | Retell LLMs list | `GET /v2/list-retell-llms` | `client.llm.list()` |
-| Retell LLM create and update | `POST /create-retell-llm`, `PATCH /update-retell-llm/{llm_id}` with `model_config` | `client.llm.create()`, `client.llm.update()`; `--model` and `--s2s-model` build `model_config`, and `--file` bodies with `model`, `s2s_model`, `model_high_priority`, `model_ultrafast`, `model_temperature` or `backup_model` are rejected |
+| Retell LLM create and update | `POST /create-retell-llm`, `PATCH /update-retell-llm/{llm_id}` with `model_config` | `client.llm.create()`, `client.llm.update()`; `--model` and `--s2s-model` build `model_config`, and `--file` bodies with `model`, `s2s_model`, `model_high_priority`, `model_ultrafast`, `model_temperature`, `backup_model`, or `states` are rejected |
 | Test case definitions list | `GET /v2/list-test-case-definitions` | `client.tests.listTestCaseDefinitions()` |
 | Test runs list | `GET /v2/list-test-runs/{test_case_batch_job_id}` | `client.tests.listTestRuns()` |
 | Agent versions list | `GET /list-agent-versions/{agent_id}` | `client.agent.listVersions()` |
@@ -60,6 +60,7 @@ Three checks make a new Retell release visible instead of silent:
 | `POST /v2/create-web-call` | `POST /v3/create-web-call` | Called through `client.call.createWebCall()` |
 | Legacy voice and chat publish endpoints | `POST /publish-agent-version/{agent_id}` | Not called |
 | `Update Call` for ongoing calls | `PATCH /v2/update-live-call/{call_id}` | Live overrides use the current endpoint; persisted ended-call updates remain separate |
+| Multi-prompt Retell LLM `states` | Conversation flow nodes | Not sent on LLM create/update or read from LLM retrieve. `--state` and import `tools.states` are rejected locally with `DEPRECATED_RETELL_PAYLOAD` |
 
 The old endpoint names above are migration history only. They are not present in executable CLI code.
 

@@ -16,6 +16,7 @@ import {
   filterFields,
 } from "../../services/output-formatter";
 import type { ToolsListOutput } from "../../types/tools";
+import { rejectRemovedLlmStateOption } from "../../services/agent-payload";
 
 /**
  * Options for the list tools command
@@ -51,48 +52,17 @@ export async function listToolsCommand(
     let output: ToolsListOutput;
 
     if (source.type === "retell-llm") {
-      // Filter by state if specified
-      if (options.state) {
-        const stateTools = source.stateTools[options.state];
-        if (!stateTools) {
-          outputError(
-            `State '${options.state}' not found. Available states: ${Object.keys(source.stateTools).join(", ") || "none"}`,
-            "STATE_NOT_FOUND",
-          );
-          return;
-        }
+      rejectRemovedLlmStateOption(options.state);
 
-        output = {
-          agent_id: source.agentId,
-          agent_name: source.agentName,
-          engine_type: "retell-llm",
-          llm_id: source.llmId,
-          general_tools: [],
-          state_tools: {
-            [options.state]: stateTools.map(summarizeTool),
-          },
-          total_count: stateTools.length,
-        };
-      } else {
-        // Return all tools
-        const stateToolsSummary: Record<
-          string,
-          Array<{ name: string; type: string; description?: string }>
-        > = {};
-        for (const [stateName, tools] of Object.entries(source.stateTools)) {
-          stateToolsSummary[stateName] = tools.map(summarizeTool);
-        }
-
-        output = {
-          agent_id: source.agentId,
-          agent_name: source.agentName,
-          engine_type: "retell-llm",
-          llm_id: source.llmId,
-          general_tools: source.generalTools.map(summarizeTool),
-          state_tools: stateToolsSummary,
-          total_count: source.totalCount,
-        };
-      }
+      output = {
+        agent_id: source.agentId,
+        agent_name: source.agentName,
+        engine_type: "retell-llm",
+        llm_id: source.llmId,
+        general_tools: source.generalTools.map(summarizeTool),
+        state_tools: {},
+        total_count: source.totalCount,
+      };
     } else {
       // Conversation Flow
       // Filter by component if specified

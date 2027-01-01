@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   RetellPayloadValidationError,
+  rejectRemovedLlmStateOption,
+  rejectRemovedLlmStatesField,
   validateCurrentAgentPayload,
 } from "./agent-payload";
 
@@ -60,5 +62,26 @@ describe("validateCurrentAgentPayload", () => {
     ],
   ])("accepts current %s payloads unchanged", (resource, payload) => {
     expect(validateCurrentAgentPayload(payload, resource)).toBe(payload);
+  });
+});
+
+describe("removed LLM states", () => {
+  it("rejects a states field on LLM payloads", () => {
+    expect(() => rejectRemovedLlmStatesField({ states: [] }, "--file")).toThrow(
+      RetellPayloadValidationError,
+    );
+  });
+
+  it("rejects --state for Retell LLM tools", () => {
+    expect(() => rejectRemovedLlmStateOption("greeting")).toThrow(
+      RetellPayloadValidationError,
+    );
+  });
+
+  it("allows payloads and flags without states", () => {
+    expect(() =>
+      rejectRemovedLlmStatesField({ general_prompt: "Hi" }, "--file"),
+    ).not.toThrow();
+    expect(() => rejectRemovedLlmStateOption(undefined)).not.toThrow();
   });
 });

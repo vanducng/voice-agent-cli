@@ -13,6 +13,7 @@ import {
   handleSdkError,
 } from "../../services/output-formatter";
 import type { ToolMutationOutput } from "../../types/tools";
+import { rejectRemovedLlmStateOption } from "../../services/agent-payload";
 
 /**
  * Options for the remove tool command
@@ -47,9 +48,12 @@ export async function removeToolCommand(
       return;
     }
 
-    // Determine location hint
+    if (source.type === "retell-llm") {
+      rejectRemovedLlmStateOption(options.state);
+    }
+
     const locationHint =
-      source.type === "retell-llm" ? options.state : options.component;
+      source.type === "retell-llm" ? undefined : options.component;
 
     // Find existing tool
     const existingTool = await findTool(agentId, toolName, locationHint);
@@ -79,82 +83,34 @@ export async function removeToolCommand(
         return;
       }
 
-      // Get current LLM config
       const llm = await client.llm.retrieve(source.llmId);
+      const generalTools = [...(llm.general_tools ?? [])];
+      const toolIndex = generalTools.findIndex((t: any) => t.name === toolName);
 
-      if (existingTool.tool.location.location === "state") {
-        const stateName = existingTool.tool.location.stateName!;
-        const states = llm.states ?? [];
-        const stateIndex = states.findIndex((s) => s.name === stateName);
-
-        if (stateIndex === -1) {
-          outputError(`State '${stateName}' not found`, "STATE_NOT_FOUND");
-          return;
-        }
-
-        // Remove tool from state
-        const updatedStates = [...states];
-        const stateTools = [...(updatedStates[stateIndex].tools ?? [])];
-        const toolIndex = stateTools.findIndex((t: any) => t.name === toolName);
-
-        if (toolIndex === -1) {
-          outputError(
-            `Tool '${toolName}' not found in state '${stateName}'`,
-            "TOOL_NOT_FOUND",
-          );
-          return;
-        }
-
-        stateTools.splice(toolIndex, 1);
-        updatedStates[stateIndex] = {
-          ...updatedStates[stateIndex],
-          tools: stateTools as any,
-        };
-
-        await client.llm.update(source.llmId, { states: updatedStates as any });
-
-        const output: ToolMutationOutput = {
-          message: "Tool removed successfully (draft version)",
-          agent_id: agentId,
-          agent_name: source.agentName,
-          tool_name: toolName,
-          operation: "remove",
-          location: { location: "state", stateName },
-          note: `Run 'vac retell agents publish ${agentId}' to publish changes to production`,
-        };
-        outputSuccess(output);
-      } else {
-        // Remove from general tools
-        const generalTools = [...(llm.general_tools ?? [])];
-        const toolIndex = generalTools.findIndex(
-          (t: any) => t.name === toolName,
+      if (toolIndex === -1) {
+        outputError(
+          `Tool '${toolName}' not found in general tools`,
+          "TOOL_NOT_FOUND",
         );
-
-        if (toolIndex === -1) {
-          outputError(
-            `Tool '${toolName}' not found in general tools`,
-            "TOOL_NOT_FOUND",
-          );
-          return;
-        }
-
-        generalTools.splice(toolIndex, 1);
-
-        await client.llm.update(source.llmId, {
-          general_tools: generalTools as any,
-        });
-
-        const output: ToolMutationOutput = {
-          message: "Tool removed successfully (draft version)",
-          agent_id: agentId,
-          agent_name: source.agentName,
-          tool_name: toolName,
-          operation: "remove",
-          location: { location: "general" },
-          note: `Run 'vac retell agents publish ${agentId}' to publish changes to production`,
-        };
-        outputSuccess(output);
+        return;
       }
+
+      generalTools.splice(toolIndex, 1);
+
+      await client.llm.update(source.llmId, {
+        general_tools: generalTools as any,
+      });
+
+      const output: ToolMutationOutput = {
+        message: "Tool removed successfully (draft version)",
+        agent_id: agentId,
+        agent_name: source.agentName,
+        tool_name: toolName,
+        operation: "remove",
+        location: { location: "general" },
+        note: `Run 'vac retell agents publish ${agentId}' to publish changes to production`,
+      };
+      outputSuccess(output);
     } else {
       // Conversation Flow
       // Handle dry-run

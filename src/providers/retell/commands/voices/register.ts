@@ -5,7 +5,13 @@ import {
   addVoiceResourceCommand,
   VALID_PROVIDERS as ADD_RESOURCE_PROVIDERS,
 } from "./add-resource";
-import { cloneVoiceCommand, VALID_PROVIDERS as CLONE_PROVIDERS } from "./clone";
+import {
+  cloneVoiceCommand,
+  VALID_ACCENTS as CLONE_ACCENTS,
+  VALID_AGES as CLONE_AGES,
+  VALID_GENDERS as CLONE_GENDERS,
+  VALID_PROVIDERS as CLONE_PROVIDERS,
+} from "./clone";
 import {
   searchVoicesCommand,
   VALID_PROVIDERS as SEARCH_PROVIDERS,
@@ -61,6 +67,13 @@ export function registerVoicesCommands(program: Command): void {
       (value: string, previous: string[] = []) => [...previous, value],
       [] as string[],
     )
+    .option(
+      "--consent-recording <path>",
+      "Required for openai: same speaker reading the OpenAI consent script",
+    )
+    .option("--gender <g>", CLONE_GENDERS.join(" | "))
+    .option("--accent <a>", CLONE_ACCENTS.join(" | "))
+    .option("--age <a>", CLONE_AGES.join(" | "))
     .option("--fields <fields>", "Comma-separated list of fields to return")
     .addHelpText(
       "after",
@@ -68,6 +81,7 @@ export function registerVoicesCommands(program: Command): void {
 Examples:
   $ vac retell voices clone --voice-name "Dev Clone" --voice-provider elevenlabs --file sample.wav
   $ vac retell voices clone --voice-name "Multi" --voice-provider elevenlabs --file one.wav --file two.wav
+  $ vac retell voices clone --voice-name "Live Clone" --voice-provider openai --file sample.wav --consent-recording consent.wav
     `,
     )
     .action(async (options) => {
